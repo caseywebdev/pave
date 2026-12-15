@@ -1,6 +1,10 @@
 /**
- * @typedef {{ _?: string; $?: any; _type?: { [K in keyof any]: never } }
- *   | { [K: string]: UntypedQuery }} UntypedQuery
+ * @typedef {{
+ *   _?: string;
+ *   $?: any;
+ *   _type?: Record<string, never>;
+ *   [K: string]: any;
+ * }} UntypedQuery
  */
 
 /**
@@ -31,11 +35,16 @@
 
 /**
  * @template T
- * @typedef {T extends (...args: any) => any
+ * @template {number} [Depth=5] Default is `5`
+ * @typedef {[Depth] extends [never]
  *   ? T
- *   : T extends object
- *     ? { readonly [K in keyof T]: DeepReadonlyInput<T[K]> }
- *     : T} DeepReadonlyInput
+ *   : T extends (...args: any) => any
+ *     ? T
+ *     : T extends object
+ *       ? {
+ *           readonly [K in keyof T]: DeepReadonlyInput<T[K], PrevDepth[Depth]>;
+ *         }
+ *       : T} DeepReadonlyInput
  */
 
 /**

@@ -49,7 +49,7 @@
  * @template TypeName
  * @template [Input=any] Default is `any`
  * @template [Obj=any] Default is `any`
- * @template [ResolvedValue={}] Default is `{}`
+ * @template [ResolvedValue=any] Default is `any`
  * @template [Value=any] Default is `any`
  * @typedef {Recursive<
  *   | ([TypeName] extends [string] ? TypeName : never)
@@ -204,15 +204,23 @@
  *     | { optional: any }
  *   >,
  *   'input' | keyof Extensions
- * > & { input?: I } & Extensions} ResolveType
+ * > & { input?: I & SubType<O> } & Extensions} ResolveType
  */
 
 /**
+ * Helper function type for authoring typed Pave resolve definitions without a
+ * runtime wrapper. For apps with input-dependent `Extensions` (such as
+ * `examples` or `resolveSql`), define a custom generic signature around
+ * `ResolveType<O, Scalars, I, Extensions>`.
+ *
  * @template {TypeOptions} [O={}] Default is `{}`
  * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
- * @typedef {<const I extends SubType<O> | undefined = undefined>(
- *   definition: ResolveType<O, Scalars, I>
- * ) => SubType<O>} DefineType
+ * @typedef {{
+ *   <const I extends SubType<O>>(
+ *     definition: ResolveType<O, Scalars, I> & { input: I }
+ *   ): SubType<O>;
+ *   (definition: ResolveType<O, Scalars, undefined>): SubType<O>;
+ * }} DefineType
  */
 
 /**

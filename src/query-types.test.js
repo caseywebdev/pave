@@ -4,6 +4,10 @@ import { createClient } from '#src/create-client.js';
 
 const { AbortController } = globalThis;
 
+/** @typedef {['!', TestExpression]} NotExpression */
+/** @typedef {['=', TestExpression, TestExpression]} EqExpression */
+/** @typedef {NotExpression | EqExpression | ['$', string] | ['#', string | number]} TestExpression */
+
 /**
  * @typedef {{
  *   boolean: { kind: 'scalar'; value: boolean };
@@ -19,6 +23,11 @@ const { AbortController } = globalThis;
  *         kind: 'object';
  *         fields: { fixed: 'string' };
  *         defaultType: 'number';
+ *       };
+ *       filter: {
+ *         kind: 'wrap';
+ *         of: { kind: 'array'; of: 'item' };
+ *         input: { where?: TestExpression };
  *       };
  *       getItem: {
  *         kind: 'wrap';
@@ -60,9 +69,13 @@ const runRootQuery = query => /** @type {any} */ (query);
 const runItemQuery = query => /** @type {any} */ (query);
 
 export default () => {
-  // Untyped Query remains backwards-compatible
+  // Untyped Query remains backwards-compatible, indexable, and assignable to Query<S>
   /** @type {Query} */
   const untyped = { anything: { $: 123, nested: {} } };
+  const untypedKey = 'anything';
+  const untypedIndexed = untyped[untypedKey];
+  /** @type {Query<TestSchema>} */
+  const untypedAsTyped = untyped;
 
   // Loose typed Query works for root (default) and explicit node
   /** @type {Query<TestSchema>} */
@@ -182,8 +195,17 @@ export default () => {
   const checkTypedClientExecute = () => {
     void client.execute({
       controller: new AbortController(),
-      query: { getItem: { $: { id: '1' }, id: {}, tags: {} } }
+      query: {
+        filter: { $: { where: ['=', ['$', 'name'], ['#', 'Jane']] }, id: {} },
+        getItem: { $: { id: '1' }, id: {}, tags: {} }
+      }
     });
+
+    // Generic helpers holding an untyped Query work on TypedClient without casting
+    void client.execute({ query: untyped });
+    void client.cacheExecute({ query: untyped });
+    void client.update({ data: {}, query: untyped });
+    client.watch({ onChange: () => {}, query: untyped }).unwatch();
 
     void client.execute({
       // @ts-expect-error missing required $ input on getItem
@@ -198,6 +220,8 @@ export default () => {
 
   void [
     untyped,
+    untypedIndexed,
+    untypedAsTyped,
     looseRoot,
     looseItem,
     rootType,

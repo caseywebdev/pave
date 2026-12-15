@@ -44,9 +44,20 @@ export type InferValueCore<T, Scalars extends {
 export type InferValue<T, Scalars extends {
     [K: string]: any;
 }, Resolved extends boolean, Depth extends number = 8> = [Depth] extends [never] ? unknown : HasDefaultValue<T> extends true ? Resolved extends true ? Exclude<InferValueCore<T, Scalars, true, Depth>, undefined> : InferValueCore<T, Scalars, false, Depth> | undefined : InferValueCore<T, Scalars, Resolved, Depth>;
+/**
+ * Infers the caller-facing input type for a Pave `input` descriptor. Because
+ * type-level inference does not have runtime `schema` access, `Scalars` must
+ * include both base and derived scalar names referenced in `input` definitions
+ * (unlisted names resolve to `never`).
+ */
 export type InferInput<T, Scalars extends {
     [K: string]: any;
 } = {}> = InferValue<T, Scalars, false>;
+/**
+ * Infers the post-validation `input` type received by `resolve` / `validate` /
+ * `cost` callbacks. Like `InferInput`, `Scalars` must include both base and
+ * derived scalar names referenced in `input` definitions.
+ */
 export type InferResolvedInput<T, Scalars extends {
     [K: string]: any;
 } = {}> = InferValue<T, Scalars, true>;

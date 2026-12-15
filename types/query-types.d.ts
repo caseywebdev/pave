@@ -1,9 +1,8 @@
 export type UntypedQuery = {
     _?: string;
     $?: any;
-    _type?: { [K in keyof any]: never; };
-} | {
-    [K: string]: UntypedQuery;
+    _type?: Record<string, never>;
+    [K: string]: any;
 };
 export type DefaultRoot<S extends {
     [K: string]: any;
@@ -12,7 +11,7 @@ export type IsAny<T> = 0 extends 1 & T ? true : false;
 export type IsUntyped<Q> = string extends keyof Q ? IsAny<Q[string]> : false;
 export type Simplify<T> = { [K in keyof T]: T[K]; } & {};
 export type PrevDepth = [never, 0, 1, 2, 3, 4, 5, 6, 7];
-export type DeepReadonlyInput<T> = T extends (...args: any) => any ? T : T extends object ? { readonly [K in keyof T]: DeepReadonlyInput<T[K]>; } : T;
+export type DeepReadonlyInput<T, Depth extends number = 5> = [Depth] extends [never] ? T : T extends (...args: any) => any ? T : T extends object ? { readonly [K in keyof T]: DeepReadonlyInput<T[K], PrevDepth[Depth]>; } : T;
 export type InputClause<Node, IgnoreInput extends boolean = false> = IgnoreInput extends true ? {} : Node extends {
     input: infer I;
     inputRequired: true;

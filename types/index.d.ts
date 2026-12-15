@@ -23,7 +23,7 @@ export type TypeOptions = {
     value?: any;
 };
 export type SubType<O extends TypeOptions> = TypeCore<O["context"], O["extensions"], O["typeName"]>;
-export type TypeCore<Context, Extensions, TypeName, Input = any, Obj = any, ResolvedValue = {}, Value = any> = Recursive<([TypeName] extends [string] ? TypeName : never) | (({
+export type TypeCore<Context, Extensions, TypeName, Input = any, Obj = any, ResolvedValue = any, Value = any> = Recursive<([TypeName] extends [string] ? TypeName : never) | (({
     optional: TypeCore<Context, Extensions, TypeName>;
 } | {
     nullable: TypeCore<Context, Extensions, TypeName>;
@@ -119,11 +119,22 @@ export type ResolveType<O extends TypeOptions = {}, Scalars extends {
 } | {
     optional: any;
 }>, "input" | keyof Extensions> & {
-    input?: I;
+    input?: I & SubType<O>;
 } & Extensions;
+/**
+ * Helper function type for authoring typed Pave resolve definitions without a
+ * runtime wrapper. For apps with input-dependent `Extensions` (such as
+ * `examples` or `resolveSql`), define a custom generic signature around
+ * `ResolveType<O, Scalars, I, Extensions>`.
+ */
 export type DefineType<O extends TypeOptions = {}, Scalars extends {
     [K: string]: any;
-} = {}> = <const I extends SubType<O> | undefined = undefined>(definition: ResolveType<O, Scalars, I>) => SubType<O>;
+} = {}> = {
+    <const I extends SubType<O>>(definition: ResolveType<O, Scalars, I> & {
+        input: I;
+    }): SubType<O>;
+    (definition: ResolveType<O, Scalars, undefined>): SubType<O>;
+};
 export type TypedClient<S extends {
     [K: string]: any;
 }, Client extends {

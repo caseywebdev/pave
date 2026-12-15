@@ -79,17 +79,21 @@ import { strict as assert } from 'node:assert';
  */
 
 /**
- * @type {<const I extends AppType | undefined = undefined>(
- *   definition: AppResolveDefinition<I>
- * ) => AppType}
+ * @type {{
+ *   <const I extends AppType>(
+ *     definition: AppResolveDefinition<I> & { input: I }
+ *   ): AppType;
+ *   (definition: AppResolveDefinition<undefined>): AppType;
+ * }}
  */
-const defineAppType = definition => definition;
+const defineAppType = (/** @type {any} */ definition) => definition;
 
 /** @type {DefineType<AppTypeOptions, AppScalars>} */
-const defineSimpleType = definition => definition;
+const defineSimpleType = (/** @type {any} */ definition) => definition;
 
 export default () => {
-  // 1. Built-in DefineType signature (zero runtime wrapper needed)
+  // 1. Built-in DefineType signature (zero runtime wrapper needed), including
+  //    unannotated callbacks inside `input` and `validate` value typed as `any`
   const simpleField = defineSimpleType({
     description: 'Simple field',
     input: {
@@ -97,7 +101,8 @@ export default () => {
         count: { defaultValue: 1, optional: 'integer' },
         id: 'bigint',
         pair: ['string', { optional: 'integer' }]
-      }
+      },
+      validate: ({ value }) => value.id
     },
     resolve: ({ context, input }) => {
       /** @type {string | undefined} */
@@ -112,6 +117,25 @@ export default () => {
     },
     type: 'user'
   });
+
+  const simpleUnannotatedOneOf = defineSimpleType({
+    input: {
+      oneOf: {
+        asc: { description: 'Ascending' },
+        desc: { description: 'Descending' }
+      },
+      resolveType: value => value
+    },
+    resolve: ({ input }) => {
+      /** @type {'asc' | 'desc'} */
+      const dir = input;
+      return dir;
+    },
+    type: 'string'
+  });
+
+  /** @type {AppType} */
+  const validatedSubType = { type: 'user', validate: ({ value }) => value.id };
 
   // 2. App-level defineAppType with input-dependent extensions (examples + resolveSql)
   const updateUser = defineAppType({
@@ -206,7 +230,7 @@ export default () => {
         desc: { description: 'Descending, nulls first' },
         'desc nulls last': { description: 'Descending, nulls last' }
       },
-      resolveType: (/** @type {string} */ value) => value
+      resolveType: value => value
     },
     resolve: ({ input }) => {
       /** @type {'asc' | 'asc nulls first' | 'desc' | 'desc nulls last'} */
@@ -224,7 +248,15 @@ export default () => {
       object: { sessionToken: { nullable: 'string' } }
     },
     type: {
-      object: { oneOfUnion, simpleField, sortOrder, updateUser, withDefault }
+      object: {
+        oneOfUnion,
+        simpleField,
+        simpleUnannotatedOneOf,
+        sortOrder,
+        updateUser,
+        validatedSubType,
+        withDefault
+      }
     }
   });
 
@@ -266,8 +298,8 @@ export default () => {
       type: 'string'
     });
 
+    // @ts-expect-error examples cannot be provided when input is omitted
     defineAppType({
-      // @ts-expect-error examples cannot be provided when input is omitted
       examples: [{ description: 'No input schema', input: { a: 1 } }],
       type: 'string'
     });

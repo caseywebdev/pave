@@ -436,6 +436,12 @@ const renderSchemaNode = (node, schema, scalars, topLevelName) => {
 };
 
 /**
+ * Emits a TypeScript `SchemaTypes` definition string for use with `Query<S>`,
+ * `ValidateQuery<S, Q>`, `QueryResult<S, Q>`, and `TypedClient<S>`. Unlike
+ * type-level `InferInput` / `InferResolvedInput` (which need every derived
+ * scalar listed in `Scalars`), `getTypeScriptDefinition` walks `schema` at
+ * runtime so `scalars` only needs base/custom leaf scalar renderers.
+ *
  * @param {{
  *   header?: string;
  *   scalars?: { [K: string]: ScalarRenderer };

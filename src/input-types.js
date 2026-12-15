@@ -238,12 +238,21 @@
  */
 
 /**
+ * Infers the caller-facing input type for a Pave `input` descriptor. Because
+ * type-level inference does not have runtime `schema` access, `Scalars` must
+ * include both base and derived scalar names referenced in `input` definitions
+ * (unlisted names resolve to `never`).
+ *
  * @template T
  * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
  * @typedef {InferValue<T, Scalars, false>} InferInput
  */
 
 /**
+ * Infers the post-validation `input` type received by `resolve` / `validate` /
+ * `cost` callbacks. Like `InferInput`, `Scalars` must include both base and
+ * derived scalar names referenced in `input` definitions.
+ *
  * @template T
  * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
  * @typedef {InferValue<T, Scalars, true>} InferResolvedInput
