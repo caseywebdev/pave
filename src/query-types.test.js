@@ -26,6 +26,16 @@ const { AbortController } = globalThis;
  *         input: { id: string; verbose?: boolean };
  *         inputRequired: true;
  *       };
+ *       getWrapped: {
+ *         kind: 'wrap';
+ *         of: {
+ *           kind: 'object';
+ *           fields: { count: 'number' };
+ *           defaultType: 'string';
+ *         };
+ *         input: { q: string };
+ *         inputRequired: true;
+ *       };
  *       optionalFlag: { kind: 'optional'; of: 'boolean' };
  *       self: 'root';
  *       union: { kind: 'oneOf'; variants: { item: 'item'; text: 'string' } };
@@ -66,6 +76,7 @@ export default () => {
     /** @type {const} */ ({
       dict: { extra: {}, fixed: {} },
       firstItem: { _: 'getItem', $: { id: 'abc' }, id: {}, tags: {} },
+      getWrapped: { $: { q: 'search' }, count: {}, dynamic: {} },
       optionalFlag: {},
       self: { optionalFlag: {} },
       union: { _on_item: { id: {} }, _on_text: {} }
@@ -80,6 +91,8 @@ export default () => {
   const extraVal = rootRes.dict.extra;
   /** @type {{ _type: 'item'; id: string; tags: string[] } | null} */
   const firstItem = rootRes.firstItem;
+  /** @type {{ count: number; dynamic: string }} */
+  const wrappedVal = rootRes.getWrapped;
   /** @type {boolean | undefined} */
   const optionalFlag = rootRes.optionalFlag;
   /** @type {boolean | undefined} */
@@ -108,6 +121,11 @@ export default () => {
   runRootQuery({
     // @ts-expect-error unknown field on root
     doesNotExist: {}
+  });
+
+  runRootQuery({
+    // @ts-expect-error invalid alias target on root
+    aliasedUnknown: { _: 'doesNotExist' }
   });
 
   runRootQuery({
@@ -186,6 +204,7 @@ export default () => {
     fixedVal,
     extraVal,
     firstItem,
+    wrappedVal,
     optionalFlag,
     selfFlag,
     unionVal,

@@ -18,7 +18,13 @@ export default () => {
         resolve: ({ value }) => value
       },
       trimmedString: { type: 'string', validate: ({ value }) => value.trim() },
-      mode: { oneOf: { fast: {}, slow: {} }, resolveType: value => value },
+      mode: {
+        oneOf: {
+          fast: { type: 'constant', typeInput: 'fast' },
+          slow: { type: 'constant', typeInput: 'slow' }
+        },
+        resolveType: value => value
+      },
       item: {
         object: { 'a-b': 'string', id: 'string', tags: { arrayOf: 'string' } }
       },
@@ -87,8 +93,8 @@ export default () => {
       "  expression: { kind: 'scalar'; value: Expression };",
       "  float: { kind: 'scalar'; value: number };",
       "  item: { kind: 'object'; fields: { 'a-b': 'string'; id: 'string'; tags: { kind: 'array'; of: 'string' } } };",
-      "  mode: { kind: 'oneOf'; variants: { fast: { kind: 'scalar'; value: unknown }; slow: { kind: 'scalar'; value: unknown } } };",
-      "  root: { kind: 'object'; fields: { aliasScalar: { kind: 'scalar'; value: string }; constantField: { kind: 'scalar'; value: 'it\\'s' }; dict: { kind: 'object'; fields: { fixed: 'string' }; defaultType: 'float' }; expr: 'expression'; getItem: { kind: 'wrap'; of: { kind: 'nullable'; of: 'item' }; input: { id: string; kind: 'item'; limit?: number; mode?: 'fast' | 'slow'; note?: string | null; pair: [string, number?]; restTuple: { '0': string } & Record<string, boolean>; tags?: string[] }; inputRequired: true }; getWrapped: { kind: 'object'; fields: { count: 'float' }; defaultType: 'string'; input: { q: string }; inputRequired: true }; inlineTuple: { kind: 'object'; fields: { 0: 'string'; 1: 'float' } }; optionalFlag: { kind: 'optional'; of: 'boolean' }; self: 'root'; union: { kind: 'oneOf'; variants: { item: 'item'; text: 'string' } }; unknownScalar: { kind: 'scalar'; value: unknown } } };",
+      "  mode: { kind: 'oneOf'; variants: { fast: { kind: 'scalar'; value: 'fast' }; slow: { kind: 'scalar'; value: 'slow' } } };",
+      "  root: { kind: 'object'; fields: { aliasScalar: { kind: 'scalar'; value: string }; constantField: { kind: 'scalar'; value: 'it\\'s' }; dict: { kind: 'object'; fields: { fixed: 'string' }; defaultType: 'float' }; expr: 'expression'; getItem: { kind: 'wrap'; of: { kind: 'nullable'; of: 'item' }; input: { id: string; kind: 'item'; limit?: number; mode?: 'fast' | 'slow'; note?: string | null; pair: [string, number?]; restTuple: { '0': string } & Record<string, boolean>; tags?: string[] }; inputRequired: true }; getWrapped: { kind: 'wrap'; of: { kind: 'object'; fields: { count: 'float' }; defaultType: 'string' }; input: { q: string }; inputRequired: true }; inlineTuple: { kind: 'object'; fields: { 0: 'string'; 1: 'float' } }; optionalFlag: { kind: 'optional'; of: 'boolean' }; self: 'root'; union: { kind: 'oneOf'; variants: { item: 'item'; text: 'string' } }; unknownScalar: { kind: 'scalar'; value: unknown } } };",
       "  string: { kind: 'scalar'; value: string; input: { maxLength?: number } };",
       "  trimmedString: { kind: 'scalar'; value: string };",
       '};',

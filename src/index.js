@@ -1,10 +1,7 @@
 /**
  * @import {ConstantScalar as ConstantScalarType,
  *   InferInput as InferInputType,
- *   InferResolvedInput as InferResolvedInputType,
- *   InnerSchema,
- *   InnerType,
- *   ResolveType as ResolveTypeDef} from '#src/input-types.js';
+ *   InferResolvedInput as InferResolvedInputType} from '#src/input-types.js';
  * @import {DefaultRoot,
  *   InferNodeResult,
  *   LooseNodeQuery,
@@ -43,39 +40,51 @@
 
 /**
  * @template {TypeOptions} O
- * @typedef {InnerType<O['context'], O['extensions'], O['typeName']>} SubType
+ * @typedef {TypeCore<O['context'], O['extensions'], O['typeName']>} SubType
  */
 
 /**
- * @template {TypeOptions} [O={}] Default is `{}`
+ * @template Context
+ * @template Extensions
+ * @template TypeName
+ * @template [Input=any] Default is `any`
+ * @template [Obj=any] Default is `any`
+ * @template [ResolvedValue={}] Default is `{}`
+ * @template [Value=any] Default is `any`
  * @typedef {Recursive<
- *   | (O['typeName'] extends string ? O['typeName'] : never)
+ *   | ([TypeName] extends [string] ? TypeName : never)
  *   | ((
- *       | { optional: SubType<O> }
- *       | { nullable: SubType<O> }
- *       | { arrayOf: SubType<O>; minLength?: number; maxLength?: number }
+ *       | { optional: TypeCore<Context, Extensions, TypeName> }
+ *       | { nullable: TypeCore<Context, Extensions, TypeName> }
  *       | {
- *           oneOf: { [K: string]: SubType<O> };
+ *           arrayOf: TypeCore<Context, Extensions, TypeName>;
+ *           minLength?: number;
+ *           maxLength?: number;
+ *         }
+ *       | {
+ *           oneOf: { [K: string]: TypeCore<Context, Extensions, TypeName> };
  *           resolveType: (value: any) => string;
  *         }
  *       | {
- *           object: { [K: string]: SubType<O> } | readonly SubType<O>[];
- *           defaultType?: SubType<O>;
+ *           object:
+ *             | { [K: string]: TypeCore<Context, Extensions, TypeName> }
+ *             | readonly TypeCore<Context, Extensions, TypeName>[];
+ *           defaultType?: TypeCore<Context, Extensions, TypeName>;
  *         }
  *       | {
- *           input?: SubType<O>;
- *           type?: SubType<O>;
+ *           input?: TypeCore<Context, Extensions, TypeName>;
+ *           type?: TypeCore<Context, Extensions, TypeName>;
  *           typeInput?: any;
  *           resolve?:
  *             | ((options: {
- *                 context: Get<O['context'], any>;
- *                 input: Get<O['input'], any>;
- *                 object: Get<O['object'], any>;
+ *                 context: Get<Context, any>;
+ *                 input: Get<Input, any>;
+ *                 object: Get<Obj, any>;
  *                 path: string[];
  *                 query: Query;
- *                 schema: Schema<O>;
- *                 type: SubType<O>;
- *                 value: Get<O['value'], any>;
+ *                 schema: SchemaCore<Context, Extensions, TypeName>;
+ *                 type: TypeCore<Context, Extensions, TypeName>;
+ *                 value: Get<Value, any>;
  *               }) => any)
  *             | {}
  *             | null;
@@ -84,34 +93,56 @@
  *       cost?:
  *         | number
  *         | ((options: {
- *             context: Get<O['context'], any>;
+ *             context: Get<Context, any>;
  *             cost: number;
- *             input: Get<O['input'], any>;
- *             object: Get<O['object'], any>;
+ *             input: Get<Input, any>;
+ *             object: Get<Obj, any>;
  *             path: string[];
  *             query: Query;
- *             schema: Schema<O>;
- *             type: SubType<O>;
- *             value: Get<O['value'], any>;
+ *             schema: SchemaCore<Context, Extensions, TypeName>;
+ *             type: TypeCore<Context, Extensions, TypeName>;
+ *             value: Get<Value, any>;
  *           }) => number);
  *       defaultValue?: any;
  *       validate?: (options: {
- *         context: Get<O['context'], any>;
- *         input: Get<O['input'], any>;
- *         object: Get<O['object'], any>;
+ *         context: Get<Context, any>;
+ *         input: Get<Input, any>;
+ *         object: Get<Obj, any>;
  *         path: string[];
  *         query: Query;
- *         schema: Schema<O>;
- *         type: SubType<O>;
- *         value: Get<O['resolvedValue'], any>;
+ *         schema: SchemaCore<Context, Extensions, TypeName>;
+ *         type: TypeCore<Context, Extensions, TypeName>;
+ *         value: Get<ResolvedValue, any>;
  *       }) => any;
- *     } & Get<O['extensions'], {}>)
+ *     } & Get<Extensions, {}>)
+ * >} TypeCore
+ */
+
+/**
+ * @template Context
+ * @template Extensions
+ * @template TypeName
+ * @typedef {[TypeName] extends [string]
+ *   ? { [K in TypeName]: TypeCore<Context, Extensions, TypeName> }
+ *   : { [K in keyof any]: never }} SchemaCore
+ */
+
+/**
+ * @template {TypeOptions} [O={}] Default is `{}`
+ * @typedef {TypeCore<
+ *   O['context'],
+ *   O['extensions'],
+ *   O['typeName'],
+ *   O['input'],
+ *   O['object'],
+ *   O['resolvedValue'],
+ *   O['value']
  * >} Type
  */
 
 /**
  * @template {TypeOptions} [O={}] Default is `{}`
- * @typedef {InnerSchema<O['context'], O['extensions'], O['typeName']>} Schema
+ * @typedef {SchemaCore<O['context'], O['extensions'], O['typeName']>} Schema
  */
 
 /**
@@ -153,7 +184,35 @@
  * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
  * @template [I=undefined] Default is `undefined`
  * @template {{}} [Extensions={}] Default is `{}`
- * @typedef {ResolveTypeDef<O, Scalars, I, Extensions>} ResolveType
+ * @typedef {Omit<
+ *   Exclude<
+ *     Type<{
+ *       context: O['context'];
+ *       extensions: O['extensions'];
+ *       input: NoInfer<InferResolvedInput<I, Scalars>>;
+ *       object: O['object'];
+ *       resolvedValue: O['resolvedValue'];
+ *       typeName: O['typeName'];
+ *       value: O['value'];
+ *     }>,
+ *     | string
+ *     | readonly any[]
+ *     | { arrayOf: any }
+ *     | { nullable: any }
+ *     | { object: any }
+ *     | { oneOf: any }
+ *     | { optional: any }
+ *   >,
+ *   'input' | keyof Extensions
+ * > & { input?: I } & Extensions} ResolveType
+ */
+
+/**
+ * @template {TypeOptions} [O={}] Default is `{}`
+ * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
+ * @typedef {<const I extends SubType<O> | undefined = undefined>(
+ *   definition: ResolveType<O, Scalars, I>
+ * ) => SubType<O>} DefineType
  */
 
 /**
@@ -166,7 +225,6 @@
 
 export { Context } from '#src/context.js';
 export { createClient } from '#src/create-client.js';
-export { createDefineType } from '#src/create-define-type.js';
 export { execute } from '#src/execute.js';
 export { getQueryCost } from '#src/get-query-cost.js';
 export { getTypeScriptDefinition } from '#src/get-typescript-definition.js';

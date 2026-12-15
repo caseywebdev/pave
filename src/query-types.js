@@ -18,41 +18,34 @@
  */
 
 /**
- * @template T
- * @typedef {{ [K in keyof T]: T[K] } & {}} Simplify
+ * @template Q
+ * @typedef {string extends keyof Q ? IsAny<Q[string]> : false} IsUntyped
  */
 
 /**
- * @template {{ [K: string]: any }} S
- * @template Node
- * @typedef {Node extends keyof S ? S[Node] : Node} Deref
+ * @template T
+ * @typedef {{ [K in keyof T]: T[K] } & {}} Simplify
  */
 
 /** @typedef {[never, 0, 1, 2, 3, 4, 5, 6, 7]} PrevDepth */
 
 /**
  * @template T
- * @template {number} [Depth=5] Default is `5`
- * @typedef {[Depth] extends [never]
+ * @typedef {T extends (...args: any) => any
  *   ? T
- *   : T extends readonly unknown[]
- *     ? { readonly [K in keyof T]: DeepReadonlyInput<T[K], PrevDepth[Depth]> }
- *     : T extends Record<string, any>
- *       ? {
- *           readonly [K in keyof T]: DeepReadonlyInput<T[K], PrevDepth[Depth]>;
- *         }
- *       : T} DeepReadonlyInput
+ *   : T extends object
+ *     ? { readonly [K in keyof T]: DeepReadonlyInput<T[K]> }
+ *     : T} DeepReadonlyInput
  */
 
 /**
- * @template {{ [K: string]: any }} S
  * @template Node
  * @template {boolean} [IgnoreInput=false] Default is `false`
  * @typedef {IgnoreInput extends true
  *   ? {}
- *   : Deref<S, Node> extends { input: infer I; inputRequired: true }
+ *   : Node extends { input: infer I; inputRequired: true }
  *     ? { $: DeepReadonlyInput<I> }
- *     : Deref<S, Node> extends { input: infer I }
+ *     : Node extends { input: infer I }
  *       ? { $?: DeepReadonlyInput<I> }
  *       : { $?: never }} InputClause
  */
@@ -64,21 +57,19 @@
  * @template {boolean} [IgnoreInput=false] Default is `false`
  * @typedef {Node extends keyof S
  *   ? Node extends Seen
- *     ? InputClause<S, S[Node], IgnoreInput> & Record<string, any>
+ *     ? InputClause<S[Node], IgnoreInput> & Record<string, any>
  *     : LooseNodeQuery<S, S[Node], Seen | Node, IgnoreInput>
  *   : Node extends { kind: 'wrap'; of: infer Of }
- *     ? InputClause<S, Node, IgnoreInput> & LooseNodeQuery<S, Of, Seen, true>
+ *     ? InputClause<Node, IgnoreInput> & LooseNodeQuery<S, Of, Seen, true>
  *     : Node extends { kind: 'nullable' | 'optional' | 'array'; of: infer Of }
  *       ? LooseNodeQuery<S, Of, Seen, IgnoreInput>
  *       : Node extends { kind: 'scalar' }
- *         ? InputClause<S, Node, IgnoreInput> & {
- *             _type?: Record<string, never>;
- *           }
+ *         ? InputClause<Node, IgnoreInput> & { _type?: Record<string, never> }
  *         : Node extends {
  *               kind: 'oneOf';
  *               variants: infer V extends Record<string, any>;
  *             }
- *           ? InputClause<S, Node, IgnoreInput> & {
+ *           ? InputClause<Node, IgnoreInput> & {
  *               _type?: Record<string, never>;
  *             } & {
  *               [K in keyof V & string as `_on_${K}`]?: LooseNodeQuery<
@@ -91,17 +82,12 @@
  *                 kind: 'object';
  *                 fields: infer F extends Record<string, any>;
  *               }
- *             ? InputClause<S, Node, IgnoreInput> & {
+ *             ? InputClause<Node, IgnoreInput> & {
  *                 _type?: Record<string, never>;
  *               } & { [K in keyof F]?: LooseNodeQuery<S, F[K], Seen> } & {
  *                 [alias: string]: any;
  *               }
  *             : Record<string, any>} LooseNodeQuery
- */
-
-/**
- * @template {Record<string, any>} Fields
- * @typedef {{ _: keyof Fields & string }} AliasedFieldError
  */
 
 /**
@@ -120,7 +106,7 @@
  *         PrevDepth[Depth]
  *       >
  *     : [DefaultType] extends [never]
- *       ? AliasedFieldError<Fields>
+ *       ? { _: keyof Fields & string }
  *       : { _: Target } & ValidateNodeQuery<
  *           S,
  *           DefaultType,
@@ -128,9 +114,7 @@
  *           false,
  *           PrevDepth[Depth]
  *         >
- *   : [DefaultType] extends [never]
- *     ? AliasedFieldError<Fields>
- *     : ValidateNodeQuery<S, DefaultType, Entry, false, PrevDepth[Depth]>} ValidateAliasEntry
+ *   : { _: keyof Fields & string }} ValidateAliasEntry
  */
 
 /**
@@ -144,41 +128,20 @@
  *     ? Q[K]
  *     : K extends '_type'
  *       ? Record<string, never>
- *       : Q[K] extends { _: string }
+ *       : Q[K] extends { _: unknown }
  *         ? ValidateAliasEntry<S, Fields, DefaultType, Q[K], Depth>
  *         : K extends keyof Fields
  *           ? ValidateNodeQuery<S, Fields[K], Q[K], false, PrevDepth[Depth]>
- *           : ValidateAliasEntry<S, Fields, DefaultType, Q[K], Depth>;
+ *           : [DefaultType] extends [never]
+ *             ? never
+ *             : ValidateNodeQuery<
+ *                 S,
+ *                 DefaultType,
+ *                 Q[K],
+ *                 false,
+ *                 PrevDepth[Depth]
+ *               >;
  * }} ValidateObjectEntries
- */
-
-/**
- * @template {{ [K: string]: any }} S
- * @template {Record<string, any>} Variants
- * @template Q
- * @template {number} Depth
- * @typedef {{
- *   [K in keyof Q]: K extends '$' | '_'
- *     ? Q[K]
- *     : K extends '_type'
- *       ? Record<string, never>
- *       : K extends `_on_${infer V}`
- *         ? V extends keyof Variants
- *           ? ValidateNodeQuery<S, Variants[V], Q[K], false, PrevDepth[Depth]>
- *           : never
- *         : never;
- * }} ValidateOneOfEntries
- */
-
-/**
- * @template Q
- * @typedef {{
- *   [K in keyof Q]: K extends '$' | '_'
- *     ? Q[K]
- *     : K extends '_type'
- *       ? Record<string, never>
- *       : never;
- * }} ValidateScalarEntries
  */
 
 /**
@@ -192,12 +155,8 @@
  *     : [Depth] extends [never]
  *       ? Q
  *       : Q extends unknown
- *         ? string extends keyof Q
- *           ? Q extends Record<string, infer V>
- *             ? IsAny<V> extends true
- *               ? Q
- *               : ValidateNodeQueryCore<S, Node, Q, IgnoreInput, Depth>
- *             : ValidateNodeQueryCore<S, Node, Q, IgnoreInput, Depth>
+ *         ? IsUntyped<Q> extends true
+ *           ? Q
  *           : ValidateNodeQueryCore<S, Node, Q, IgnoreInput, Depth>
  *         : never} ValidateNodeQuery
  */
@@ -208,34 +167,51 @@
  * @template Q
  * @template {boolean} IgnoreInput
  * @template {number} Depth
- * @typedef {Deref<S, Node> extends { kind: 'wrap'; of: infer Of }
- *     ? InputClause<S, Deref<S, Node>, IgnoreInput> &
+ * @typedef {Node extends keyof S
+ *   ? ValidateNodeQueryCore<S, S[Node], Q, IgnoreInput, Depth>
+ *   : Node extends { kind: 'wrap'; of: infer Of }
+ *     ? InputClause<Node, IgnoreInput> &
  *         ValidateNodeQuery<S, Of, Q, true, Depth>
- *     : Deref<S, Node> extends {
- *           kind: 'nullable' | 'optional' | 'array';
- *           of: infer Of;
- *         }
+ *     : Node extends { kind: 'nullable' | 'optional' | 'array'; of: infer Of }
  *       ? ValidateNodeQuery<S, Of, Q, IgnoreInput, Depth>
- *       : Deref<S, Node> extends { kind: 'scalar' }
- *         ? InputClause<S, Deref<S, Node>, IgnoreInput> &
- *             ValidateScalarEntries<Q>
- *         : Deref<S, Node> extends {
+ *       : Node extends { kind: 'scalar' }
+ *         ? InputClause<Node, IgnoreInput> & {
+ *             [K in keyof Q]: K extends '$' | '_'
+ *               ? Q[K]
+ *               : K extends '_type'
+ *                 ? Record<string, never>
+ *                 : never;
+ *           }
+ *         : Node extends {
  *               kind: 'oneOf';
  *               variants: infer V extends Record<string, any>;
  *             }
- *           ? InputClause<S, Deref<S, Node>, IgnoreInput> &
- *               ValidateOneOfEntries<S, V, Q, Depth>
- *           : Deref<S, Node> extends {
+ *           ? InputClause<Node, IgnoreInput> & {
+ *               [K in keyof Q]: K extends '$' | '_'
+ *                 ? Q[K]
+ *                 : K extends '_type'
+ *                   ? Record<string, never>
+ *                   : K extends `_on_${infer Variant}`
+ *                     ? Variant extends keyof V
+ *                       ? ValidateNodeQuery<
+ *                           S,
+ *                           V[Variant],
+ *                           Q[K],
+ *                           false,
+ *                           PrevDepth[Depth]
+ *                         >
+ *                       : never
+ *                     : never;
+ *             }
+ *           : Node extends {
  *                 kind: 'object';
  *                 fields: infer F extends Record<string, any>;
  *               }
- *             ? InputClause<S, Deref<S, Node>, IgnoreInput> &
+ *             ? InputClause<Node, IgnoreInput> &
  *                 ValidateObjectEntries<
  *                   S,
  *                   F,
- *                   Deref<S, Node> extends { defaultType: infer D }
- *                     ? D
- *                     : never,
+ *                   Node extends { defaultType: infer D } ? D : never,
  *                   Q,
  *                   Depth
  *                 >
@@ -275,11 +251,6 @@
  */
 
 /**
- * @template Q
- * @typedef {Exclude<keyof Q, '$' | '_' | '_type'>} QueriedKeys
- */
-
-/**
  * @template {{ [K: string]: any }} S
  * @template {Record<string, any>} Fields
  * @template DefaultType
@@ -288,7 +259,7 @@
  * @template {number} Depth
  * @typedef {Simplify<
  *   {
- *     -readonly [K in QueriedKeys<Q>]: FieldResult<
+ *     -readonly [K in Exclude<keyof Q, '$' | '_' | '_type'>]: FieldResult<
  *       S,
  *       Fields,
  *       DefaultType,
@@ -300,7 +271,7 @@
  *     ? { _type: [Name] extends [never] ? string | null : Name }
  *     : [Name] extends [never]
  *       ? {}
- *       : [QueriedKeys<Q>] extends [never]
+ *       : [Exclude<keyof Q, '$' | '_' | '_type'>] extends [never]
  *         ? {}
  *         : { _type: Name })
  * >} ObjectResult
@@ -317,12 +288,8 @@
  *     : [Depth] extends [never]
  *       ? unknown
  *       : Q extends unknown
- *         ? string extends keyof Q
- *           ? Q extends Record<string, infer V>
- *             ? IsAny<V> extends true
- *               ? any
- *               : InferNodeResultCore<S, Node, Q, Name, Depth>
- *             : InferNodeResultCore<S, Node, Q, Name, Depth>
+ *         ? IsUntyped<Q> extends true
+ *           ? any
  *           : InferNodeResultCore<S, Node, Q, Name, Depth>
  *         : never} InferNodeResult
  */

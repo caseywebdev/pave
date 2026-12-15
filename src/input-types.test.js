@@ -1,5 +1,6 @@
 /**
  * @import {ConstantScalar,
+ *   DefineType,
  *   InferInput,
  *   InferResolvedInput,
  *   ResolveType,
@@ -8,8 +9,6 @@
  */
 
 import { strict as assert } from 'node:assert';
-
-import { createDefineType } from '#src/create-define-type.js';
 
 /** @typedef {{ accountId?: string }} AppContext */
 
@@ -86,15 +85,11 @@ import { createDefineType } from '#src/create-define-type.js';
  */
 const defineAppType = definition => definition;
 
-export default () => {
-  // 1. Built-in createDefineType factory (zero wrapper needed for standard extensions)
-  const defineSimpleType =
-    /**
-     * @type {ReturnType<
-     *   typeof createDefineType<AppTypeOptions, AppScalars>
-     * >}
-     */ (createDefineType());
+/** @type {DefineType<AppTypeOptions, AppScalars>} */
+const defineSimpleType = definition => definition;
 
+export default () => {
+  // 1. Built-in DefineType signature (zero runtime wrapper needed)
   const simpleField = defineSimpleType({
     description: 'Simple field',
     input: {
@@ -119,7 +114,6 @@ export default () => {
   });
 
   // 2. App-level defineAppType with input-dependent extensions (examples + resolveSql)
-  // Notice: uses AppType directly — no ReadonlyAppType or `as unknown as AppType` needed!
   const updateUser = defineAppType({
     cost: 100,
     description: 'Update user',

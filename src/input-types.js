@@ -1,85 +1,4 @@
-/** @import {Get, Query, Recursive, TypeOptions} from '#src/index.js'; */
 /** @import {Simplify} from '#src/query-types.js'; */
-
-/**
- * @template Context
- * @template Extensions
- * @template TypeName
- * @typedef {Recursive<
- *   | ([TypeName] extends [string] ? TypeName : never)
- *   | ((
- *       | { optional: InnerType<Context, Extensions, TypeName> }
- *       | { nullable: InnerType<Context, Extensions, TypeName> }
- *       | {
- *           arrayOf: InnerType<Context, Extensions, TypeName>;
- *           minLength?: number;
- *           maxLength?: number;
- *         }
- *       | {
- *           oneOf: { [K: string]: InnerType<Context, Extensions, TypeName> };
- *           resolveType: (value: any) => string;
- *         }
- *       | {
- *           object:
- *             | { [K: string]: InnerType<Context, Extensions, TypeName> }
- *             | readonly InnerType<Context, Extensions, TypeName>[];
- *           defaultType?: InnerType<Context, Extensions, TypeName>;
- *         }
- *       | {
- *           input?: InnerType<Context, Extensions, TypeName>;
- *           type?: InnerType<Context, Extensions, TypeName>;
- *           typeInput?: any;
- *           resolve?:
- *             | ((options: {
- *                 context: Get<Context, any>;
- *                 input: any;
- *                 object: any;
- *                 path: string[];
- *                 query: Query;
- *                 schema: InnerSchema<Context, Extensions, TypeName>;
- *                 type: InnerType<Context, Extensions, TypeName>;
- *                 value: any;
- *               }) => any)
- *             | {}
- *             | null;
- *         }
- *     ) & {
- *       cost?:
- *         | number
- *         | ((options: {
- *             context: Get<Context, any>;
- *             cost: number;
- *             input: any;
- *             object: any;
- *             path: string[];
- *             query: Query;
- *             schema: InnerSchema<Context, Extensions, TypeName>;
- *             type: InnerType<Context, Extensions, TypeName>;
- *             value: any;
- *           }) => number);
- *       defaultValue?: any;
- *       validate?: (options: {
- *         context: Get<Context, any>;
- *         input: any;
- *         object: any;
- *         path: string[];
- *         query: Query;
- *         schema: InnerSchema<Context, Extensions, TypeName>;
- *         type: InnerType<Context, Extensions, TypeName>;
- *         value: any;
- *       }) => any;
- *     } & Get<Extensions, {}>)
- * >} InnerType
- */
-
-/**
- * @template Context
- * @template Extensions
- * @template TypeName
- * @typedef {[TypeName] extends [string]
- *   ? { [K in TypeName]: InnerType<Context, Extensions, TypeName> }
- *   : { [K in keyof any]: never }} InnerSchema
- */
 
 /** @typedef {{ readonly __paveConstantScalar: true }} ConstantScalar */
 
@@ -96,21 +15,18 @@
 
 /**
  * @template T
+ * @template {boolean} Resolved
  * @typedef {HasDefaultValue<T> extends true
- *     ? true
- *     : T extends
- *           { readonly optional: unknown } | { readonly nullable: unknown }
- *       ? true
- *       : false} IsOptionalInputField
- */
-
-/**
- * @template T
- * @typedef {HasDefaultValue<T> extends true
- *     ? false
+ *     ? Resolved extends true
+ *       ? false
+ *       : true
  *     : T extends { readonly optional: unknown }
  *       ? true
- *       : false} IsOptionalResolvedField
+ *       : Resolved extends false
+ *         ? T extends { readonly nullable: unknown }
+ *           ? true
+ *           : false
+ *         : false} IsOptionalField
  */
 
 /**
@@ -128,325 +44,186 @@
 /**
  * @template {Record<string, unknown>} U
  * @template {{ [K: string]: any }} Scalars
+ * @template {boolean} Resolved
  * @template {number} Depth
  * @typedef {Simplify<
  *   {
  *     -readonly [
- *       K in keyof U as IsOptionalInputField<U[K]> extends false ? K : never
- *     ]: InferInput<U[K], Scalars, InputPrevDepth[Depth]>;
+ *       K in keyof U as IsOptionalField<U[K], Resolved> extends false
+ *         ? K
+ *         : never
+ *     ]: InferValue<U[K], Scalars, Resolved, InputPrevDepth[Depth]>;
  *   } & {
  *     -readonly [
- *       K in keyof U as IsOptionalInputField<U[K]> extends true ? K : never
- *     ]?: InferInput<U[K], Scalars, InputPrevDepth[Depth]>;
+ *       K in keyof U as IsOptionalField<U[K], Resolved> extends true
+ *         ? K
+ *         : never
+ *     ]?: InferValue<U[K], Scalars, Resolved, InputPrevDepth[Depth]>;
  *   }
- * >} InferObjectInput
+ * >} InferObjectValue
  */
 
 /**
  * @template {readonly unknown[]} T
  * @template {{ [K: string]: any }} Scalars
+ * @template {boolean} Resolved
  * @template {number} Depth
- * @typedef {T extends readonly [...infer Init, infer Last]
- *   ? IsOptionalInputField<Last> extends true
- *     ? [
- *         ...InferTupleInput<Init, Scalars, Depth>,
- *         InferInput<Last, Scalars, InputPrevDepth[Depth]>?
- *       ]
- *     : {
- *         -readonly [K in keyof T]: InferInput<
- *           T[K],
- *           Scalars,
- *           InputPrevDepth[Depth]
- *         >;
- *       }
- *   : []} InferTupleInput
+ * @typedef {Resolved extends true
+ *   ? {
+ *       -readonly [K in keyof T]: InferValue<
+ *         T[K],
+ *         Scalars,
+ *         true,
+ *         InputPrevDepth[Depth]
+ *       >;
+ *     }
+ *   : T extends readonly [...infer Init, infer Last]
+ *     ? IsOptionalField<Last, false> extends true
+ *       ? [
+ *           ...InferTupleValue<Init, Scalars, false, Depth>,
+ *           InferValue<Last, Scalars, false, InputPrevDepth[Depth]>?
+ *         ]
+ *       : {
+ *           -readonly [K in keyof T]: InferValue<
+ *             T[K],
+ *             Scalars,
+ *             false,
+ *             InputPrevDepth[Depth]
+ *           >;
+ *         }
+ *     : []} InferTupleValue
  */
 
 /**
  * @template T
  * @template {{ [K: string]: any }} Scalars
+ * @template {boolean} Resolved
  * @template {number} Depth
- * @typedef {[Depth] extends [never]
- *   ? unknown
- *   : T extends undefined
- *     ? undefined
- *     : T extends string
- *       ? ResolveScalar<T, Scalars>
- *       : T extends readonly unknown[]
- *         ? InferTupleInput<T, Scalars, Depth>
- *         : T extends { readonly optional: infer U }
- *           ? InferInput<U, Scalars, InputPrevDepth[Depth]> | undefined
- *           : T extends { readonly nullable: infer U }
- *             ? | InferInput<U, Scalars, InputPrevDepth[Depth]>
- *               | null
- *               | undefined
- *             : T extends { readonly arrayOf: infer U }
- *               ? InferInput<U, Scalars, InputPrevDepth[Depth]>[]
+ * @typedef {T extends undefined
+ *   ? undefined
+ *   : T extends string
+ *     ? ResolveScalar<T, Scalars>
+ *     : T extends readonly unknown[]
+ *       ? InferTupleValue<T, Scalars, Resolved, Depth>
+ *       : T extends { readonly optional: infer U }
+ *         ? InferValue<U, Scalars, Resolved, InputPrevDepth[Depth]> | undefined
+ *         : T extends { readonly nullable: infer U }
+ *           ? | InferValue<U, Scalars, Resolved, InputPrevDepth[Depth]>
+ *             | null
+ *             | (Resolved extends true ? never : undefined)
+ *           : T extends { readonly arrayOf: infer U }
+ *             ? InferValue<U, Scalars, Resolved, InputPrevDepth[Depth]>[]
+ *             : T extends {
+ *                   readonly oneOf: infer U extends Record<string, unknown>;
+ *                 }
+ *               ? {
+ *                   [K in keyof U]: InferValue<
+ *                     U[K],
+ *                     Scalars,
+ *                     Resolved,
+ *                     InputPrevDepth[Depth]
+ *                   >;
+ *                 }[keyof U]
  *               : T extends {
- *                     readonly oneOf: infer U extends Record<string, unknown>;
+ *                     readonly object: infer U extends readonly unknown[];
+ *                     readonly defaultType: infer D;
  *                   }
- *                 ? {
- *                     [K in keyof U]: InferInput<
- *                       U[K],
+ *                 ? [
+ *                     ...{
+ *                       -readonly [K in keyof U]: InferValue<
+ *                         U[K],
+ *                         Scalars,
+ *                         Resolved,
+ *                         InputPrevDepth[Depth]
+ *                       >;
+ *                     },
+ *                     ...InferValue<
+ *                       D,
  *                       Scalars,
+ *                       Resolved,
  *                       InputPrevDepth[Depth]
- *                     >;
- *                   }[keyof U]
+ *                     >[]
+ *                   ]
  *                 : T extends {
  *                       readonly object: infer U extends readonly unknown[];
- *                       readonly defaultType: infer D;
  *                     }
- *                   ? [
- *                       ...{
- *                         -readonly [K in keyof U]: InferInput<
- *                           U[K],
- *                           Scalars,
- *                           InputPrevDepth[Depth]
- *                         >;
- *                       },
- *                       ...InferInput<D, Scalars, InputPrevDepth[Depth]>[]
- *                     ]
+ *                   ? InferTupleValue<U, Scalars, Resolved, Depth>
  *                   : T extends {
- *                         readonly object: infer U extends readonly unknown[];
+ *                         readonly object: infer U extends Record<
+ *                           string,
+ *                           unknown
+ *                         >;
+ *                         readonly defaultType: infer D;
  *                       }
- *                     ? InferTupleInput<U, Scalars, Depth>
+ *                     ? Simplify<
+ *                         InferObjectValue<U, Scalars, Resolved, Depth> &
+ *                           Record<
+ *                             string,
+ *                             InferValue<
+ *                               D,
+ *                               Scalars,
+ *                               Resolved,
+ *                               InputPrevDepth[Depth]
+ *                             >
+ *                           >
+ *                       >
  *                     : T extends {
  *                           readonly object: infer U extends Record<
  *                             string,
  *                             unknown
  *                           >;
- *                           readonly defaultType: infer D;
  *                         }
- *                       ? keyof U extends never
- *                         ? Record<
- *                             string,
- *                             InferInput<D, Scalars, InputPrevDepth[Depth]>
- *                           >
- *                         : InferObjectInput<U, Scalars, Depth> &
- *                             Record<
- *                               string,
- *                               InferInput<D, Scalars, InputPrevDepth[Depth]>
+ *                       ? InferObjectValue<U, Scalars, Resolved, Depth>
+ *                       : T extends { readonly type: infer U }
+ *                         ? 'typeInput' extends keyof T
+ *                           ? U extends keyof Scalars
+ *                             ? Scalars[U] extends ConstantScalar
+ *                               ? T['typeInput']
+ *                               : InferValue<
+ *                                   U,
+ *                                   Scalars,
+ *                                   Resolved,
+ *                                   InputPrevDepth[Depth]
+ *                                 >
+ *                             : InferValue<
+ *                                 U,
+ *                                 Scalars,
+ *                                 Resolved,
+ *                                 InputPrevDepth[Depth]
+ *                               >
+ *                           : InferValue<
+ *                               U,
+ *                               Scalars,
+ *                               Resolved,
+ *                               InputPrevDepth[Depth]
  *                             >
- *                       : T extends {
- *                             readonly object: infer U extends Record<
- *                               string,
- *                               unknown
- *                             >;
- *                           }
- *                         ? InferObjectInput<U, Scalars, Depth>
- *                         : 'typeInput' extends keyof T
- *                           ? T extends { readonly type: infer U }
- *                             ? U extends keyof Scalars
- *                               ? Scalars[U] extends ConstantScalar
- *                                 ? T['typeInput']
- *                                 : InferInput<
- *                                     U,
- *                                     Scalars,
- *                                     InputPrevDepth[Depth]
- *                                   >
- *                               : InferInput<U, Scalars, InputPrevDepth[Depth]>
- *                             : unknown
- *                           : T extends { readonly type: infer U }
- *                             ? InferInput<U, Scalars, InputPrevDepth[Depth]>
- *                             : unknown} InferInputCore
+ *                         : unknown} InferValueCore
  */
 
 /**
  * @template T
- * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
+ * @template {{ [K: string]: any }} Scalars
+ * @template {boolean} Resolved
  * @template {number} [Depth=8] Default is `8`
  * @typedef {[Depth] extends [never]
  *   ? unknown
  *   : HasDefaultValue<T> extends true
- *     ? InferInputCore<T, Scalars, Depth> | undefined
- *     : InferInputCore<T, Scalars, Depth>} InferInput
- */
-
-/**
- * @template {Record<string, unknown>} U
- * @template {{ [K: string]: any }} Scalars
- * @template {number} Depth
- * @typedef {Simplify<
- *   {
- *     -readonly [
- *       K in keyof U as IsOptionalResolvedField<U[K]> extends false ? K : never
- *     ]: InferResolvedInput<U[K], Scalars, InputPrevDepth[Depth]>;
- *   } & {
- *     -readonly [
- *       K in keyof U as IsOptionalResolvedField<U[K]> extends true ? K : never
- *     ]?: InferResolvedInput<U[K], Scalars, InputPrevDepth[Depth]>;
- *   }
- * >} InferObjectResolvedInput
- */
-
-/**
- * @template {readonly unknown[]} T
- * @template {{ [K: string]: any }} Scalars
- * @template {number} Depth
- * @typedef {{
- *   -readonly [K in keyof T]: InferResolvedInput<
- *     T[K],
- *     Scalars,
- *     InputPrevDepth[Depth]
- *   >;
- * }} InferTupleResolvedInput
+ *     ? Resolved extends true
+ *       ? Exclude<InferValueCore<T, Scalars, true, Depth>, undefined>
+ *       : InferValueCore<T, Scalars, false, Depth> | undefined
+ *     : InferValueCore<T, Scalars, Resolved, Depth>} InferValue
  */
 
 /**
  * @template T
  * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
- * @template {number} [Depth=8] Default is `8`
- * @typedef {[Depth] extends [never]
- *   ? unknown
- *   : T extends undefined
- *     ? undefined
- *     : T extends string
- *       ? ResolveScalar<T, Scalars>
- *       : T extends readonly unknown[]
- *         ? InferTupleResolvedInput<T, Scalars, Depth>
- *         : T extends { readonly optional: infer U }
- *           ? HasDefaultValue<T> extends true
- *             ? Exclude<
- *                 InferResolvedInput<U, Scalars, InputPrevDepth[Depth]>,
- *                 undefined
- *               >
- *             : | InferResolvedInput<U, Scalars, InputPrevDepth[Depth]>
- *               | undefined
- *           : T extends { readonly nullable: infer U }
- *             ? InferResolvedInput<U, Scalars, InputPrevDepth[Depth]> | null
- *             : T extends { readonly arrayOf: infer U }
- *               ? InferResolvedInput<U, Scalars, InputPrevDepth[Depth]>[]
- *               : T extends {
- *                     readonly oneOf: infer U extends Record<string, unknown>;
- *                   }
- *                 ? {
- *                     [K in keyof U]: InferResolvedInput<
- *                       U[K],
- *                       Scalars,
- *                       InputPrevDepth[Depth]
- *                     >;
- *                   }[keyof U]
- *                 : T extends {
- *                       readonly object: infer U extends readonly unknown[];
- *                       readonly defaultType: infer D;
- *                     }
- *                   ? [
- *                       ...InferTupleResolvedInput<U, Scalars, Depth>,
- *                       ...InferResolvedInput<
- *                         D,
- *                         Scalars,
- *                         InputPrevDepth[Depth]
- *                       >[]
- *                     ]
- *                   : T extends {
- *                         readonly object: infer U extends readonly unknown[];
- *                       }
- *                     ? InferTupleResolvedInput<U, Scalars, Depth>
- *                     : T extends {
- *                           readonly object: infer U extends Record<
- *                             string,
- *                             unknown
- *                           >;
- *                           readonly defaultType: infer D;
- *                         }
- *                       ? keyof U extends never
- *                         ? Record<
- *                             string,
- *                             InferResolvedInput<
- *                               D,
- *                               Scalars,
- *                               InputPrevDepth[Depth]
- *                             >
- *                           >
- *                         : InferObjectResolvedInput<U, Scalars, Depth> &
- *                             Record<
- *                               string,
- *                               InferResolvedInput<
- *                                 D,
- *                                 Scalars,
- *                                 InputPrevDepth[Depth]
- *                               >
- *                             >
- *                       : T extends {
- *                             readonly object: infer U extends Record<
- *                               string,
- *                               unknown
- *                             >;
- *                           }
- *                         ? InferObjectResolvedInput<U, Scalars, Depth>
- *                         : 'typeInput' extends keyof T
- *                           ? T extends { readonly type: infer U }
- *                             ? U extends keyof Scalars
- *                               ? Scalars[U] extends ConstantScalar
- *                                 ? T['typeInput']
- *                                 : InferResolvedInput<
- *                                     U,
- *                                     Scalars,
- *                                     InputPrevDepth[Depth]
- *                                   >
- *                               : InferResolvedInput<
- *                                   U,
- *                                   Scalars,
- *                                   InputPrevDepth[Depth]
- *                                 >
- *                             : unknown
- *                           : T extends { readonly type: infer U }
- *                             ? InferResolvedInput<
- *                                 U,
- *                                 Scalars,
- *                                 InputPrevDepth[Depth]
- *                               >
- *                             : unknown} InferResolvedInput
+ * @typedef {InferValue<T, Scalars, false>} InferInput
  */
 
 /**
- * @template {TypeOptions} [O={}] Default is `{}`
+ * @template T
  * @template {{ [K: string]: any }} [Scalars={}] Default is `{}`
- * @template [I=undefined] Default is `undefined`
- * @template {{}} [Extensions={}] Default is `{}`
- * @typedef {{
- *   cost?:
- *     | number
- *     | ((options: {
- *         context: Get<O['context'], any>;
- *         cost: number;
- *         input: NoInfer<InferResolvedInput<I, Scalars>>;
- *         object: Get<O['object'], any>;
- *         path: string[];
- *         query: Query;
- *         schema: InnerSchema<O['context'], O['extensions'], O['typeName']>;
- *         type: InnerType<O['context'], O['extensions'], O['typeName']>;
- *         value: Get<O['value'], any>;
- *       }) => number);
- *   defaultValue?: any;
- *   input?: I;
- *   resolve?:
- *     | ((options: {
- *         context: Get<O['context'], any>;
- *         input: NoInfer<InferResolvedInput<I, Scalars>>;
- *         object: Get<O['object'], any>;
- *         path: string[];
- *         query: Query;
- *         schema: InnerSchema<O['context'], O['extensions'], O['typeName']>;
- *         type: InnerType<O['context'], O['extensions'], O['typeName']>;
- *         value: Get<O['value'], any>;
- *       }) => any)
- *     | {}
- *     | null;
- *   type?: InnerType<O['context'], O['extensions'], O['typeName']>;
- *   typeInput?: any;
- *   validate?: (options: {
- *     context: Get<O['context'], any>;
- *     input: NoInfer<InferResolvedInput<I, Scalars>>;
- *     object: Get<O['object'], any>;
- *     path: string[];
- *     query: Query;
- *     schema: InnerSchema<O['context'], O['extensions'], O['typeName']>;
- *     type: InnerType<O['context'], O['extensions'], O['typeName']>;
- *     value: Get<O['resolvedValue'], any>;
- *   }) => any;
- * } & Omit<Get<O['extensions'], {}>, keyof Extensions> &
- *   Extensions} ResolveType
+ * @typedef {InferValue<T, Scalars, true>} InferResolvedInput
  */
 
 export {};

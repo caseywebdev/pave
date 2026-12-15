@@ -8,6 +8,12 @@ const { isArray } = Array;
 
 const identRegExp = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
+/** @param {{ [K: string]: any }} obj */
+const getSortedEntries = obj =>
+  Object.keys(obj)
+    .sort()
+    .map(key => /** @type {[string, any]} */ ([key, obj[key]]));
+
 /** @param {string} key */
 const formatKey = key =>
   identRegExp.test(key) ? key : `'${key.replaceAll("'", "\\'")}'`;
@@ -58,19 +64,6 @@ const needsParens = typeStr =>
 /** @param {string} typeStr */
 const wrapIfNeeded = typeStr =>
   needsParens(typeStr) ? `(${typeStr})` : typeStr;
-
-/** @param {any} node */
-const isEmptyResolve = node =>
-  isRecord(node) &&
-  !isArray(node) &&
-  !('optional' in node) &&
-  !('nullable' in node) &&
-  !('arrayOf' in node) &&
-  !('oneOf' in node) &&
-  !('object' in node) &&
-  !('type' in node) &&
-  !('resolve' in node) &&
-  !('validate' in node);
 
 /**
  * @param {any[]} elements
@@ -165,20 +158,8 @@ const renderInputType = (
   if (node.oneOf) {
     /** @type {string[]} */
     const parts = [];
-    for (const [key, variant] of Object.entries(node.oneOf).sort(([a], [b]) =>
-      a.localeCompare(b)
-    )) {
-      /** @type {string | undefined} */
-      let rendered;
-      if (isEmptyResolve(variant) && typeof node.resolveType === 'function') {
-        try {
-          if (node.resolveType(key) === key) rendered = formatLiteral(key);
-        } catch {
-          // ignore
-        }
-      }
-
-      rendered ??= renderInputType(variant, schema, scalars, seen);
+    for (const [, variant] of getSortedEntries(node.oneOf)) {
+      const rendered = renderInputType(variant, schema, scalars, seen);
       if (!parts.includes(rendered)) parts.push(rendered);
     }
 
@@ -196,9 +177,7 @@ const renderInputType = (
       );
     }
 
-    const entries = Object.entries(node.object).sort(([a], [b]) =>
-      a.localeCompare(b)
-    );
+    const entries = getSortedEntries(node.object);
     const fields = entries.map(([key, field]) => {
       const optional = isOptionalInput(field);
       const rendered = renderInputType(field, schema, scalars, seen, optional);
@@ -369,18 +348,16 @@ const renderSchemaNode = (node, schema, scalars, topLevelName) => {
   }
 
   if (node.oneOf) {
-    const variants = Object.entries(node.oneOf)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(
-        ([k, v]) => `${formatKey(k)}: ${renderSchemaNode(v, schema, scalars)}`
-      );
+    const variants = getSortedEntries(node.oneOf).map(
+      ([k, v]) => `${formatKey(k)}: ${renderSchemaNode(v, schema, scalars)}`
+    );
     return `{ kind: 'oneOf'; variants: { ${variants.join('; ')} } }`;
   }
 
   if (node.object) {
     const entries = isArray(node.object)
       ? node.object.map((v, i) => [`${i}`, v])
-      : Object.entries(node.object).sort(([a], [b]) => a.localeCompare(b));
+      : getSortedEntries(node.object);
     const fields = entries.map(
       ([k, v]) => `${formatKey(k)}: ${renderSchemaNode(v, schema, scalars)}`
     );
@@ -413,30 +390,6 @@ const renderSchemaNode = (node, schema, scalars, topLevelName) => {
     return renderSchemaNode(node.type, schema, scalars);
   }
 
-  if (
-    isRecord(node.type) &&
-    !isArray(node.type) &&
-    node.type.object &&
-    !isArray(node.type.object)
-  ) {
-    const fields = Object.entries(node.type.object)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(
-        ([k, v]) => `${formatKey(k)}: ${renderSchemaNode(v, schema, scalars)}`
-      );
-    const props = [
-      "kind: 'object'",
-      `fields: { ${fields.join('; ')} }`,
-      ...(node.type.defaultType
-        ? [
-            `defaultType: ${renderSchemaNode(node.type.defaultType, schema, scalars)}`
-          ]
-        : []),
-      ...inputProps
-    ];
-    return `{ ${props.join('; ')} }`;
-  }
-
   const props = [
     "kind: 'wrap'",
     `of: ${renderSchemaNode(node.type, schema, scalars)}`,
@@ -459,12 +412,10 @@ export const getTypeScriptDefinition = ({
   schema,
   typeName = 'SchemaTypes'
 }) => {
-  const entries = Object.entries(schema)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(
-      ([name, type]) =>
-        `  ${formatKey(name)}: ${renderSchemaNode(type, schema, scalars, name)};`
-    );
+  const entries = getSortedEntries(schema).map(
+    ([name, type]) =>
+      `  ${formatKey(name)}: ${renderSchemaNode(type, schema, scalars, name)};`
+  );
 
   return [
     ...(header ? [header, ''] : []),
