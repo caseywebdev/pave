@@ -1,7 +1,9 @@
 export { Context } from "#types/context.js";
 export { createClient } from "#types/create-client.js";
+export { createDefineType } from "#types/create-define-type.js";
 export { execute } from "#types/execute.js";
 export { getQueryCost } from "#types/get-query-cost.js";
+export { getTypeScriptDefinition } from "#types/get-typescript-definition.js";
 export { injectType } from "#types/inject-type.js";
 export { levenshtein } from "#types/levenshtein.js";
 export { mergeRefs } from "#types/merge-refs.js";
@@ -10,7 +12,7 @@ export { validateQuery } from "#types/validate-query.js";
 export { validateSchema } from "#types/validate-schema.js";
 export { validateValue } from "#types/validate-value.js";
 export type Recursive<T> = T | RecursiveArray<T>;
-export type RecursiveArray<T> = Recursive<T>[];
+export type RecursiveArray<T> = readonly Recursive<T>[];
 export type Get<Value, Fallback> = undefined extends Value ? Fallback : Value;
 export type TypeOptions = {
     context?: any;
@@ -21,11 +23,7 @@ export type TypeOptions = {
     typeName?: string;
     value?: any;
 };
-export type SubType<O extends TypeOptions> = Type<{
-    context: O["context"];
-    extensions: O["extensions"];
-    typeName: O["typeName"];
-}>;
+export type SubType<O extends TypeOptions> = InnerType<O["context"], O["extensions"], O["typeName"]>;
 export type Type<O extends TypeOptions = {}> = Recursive<(O["typeName"] extends string ? O["typeName"] : never) | (({
     optional: SubType<O>;
 } | {
@@ -38,11 +36,11 @@ export type Type<O extends TypeOptions = {}> = Recursive<(O["typeName"] extends 
     oneOf: {
         [K: string]: SubType<O>;
     };
-    resolveType: (value: {}) => string;
+    resolveType: (value: any) => string;
 } | {
     object: {
         [K: string]: SubType<O>;
-    } | SubType<O>[];
+    } | readonly SubType<O>[];
     defaultType?: SubType<O>;
 } | {
     input?: SubType<O>;
@@ -82,11 +80,44 @@ export type Type<O extends TypeOptions = {}> = Recursive<(O["typeName"] extends 
         value: Get<O["resolvedValue"], any>;
     }) => any;
 } & Get<O["extensions"], {}>)>;
-export type Schema<O extends TypeOptions = {}> = O["typeName"] extends string ? { [K in O["typeName"]]: SubType<O>; } : { [K in keyof any]: never; };
-export type Query = {
-    _?: string;
-    $?: any;
-    _type?: { [K in keyof any]: never; };
-} | {
-    [K: string]: Query;
-};
+export type Schema<O extends TypeOptions = {}> = InnerSchema<O["context"], O["extensions"], O["typeName"]>;
+export type Query<S extends {
+    [K: string]: any;
+} = never, Node = DefaultRoot<S>> = [S] extends [never] ? UntypedQuery : LooseNodeQuery<S, Node>;
+export type ValidateQuery<S extends {
+    [K: string]: any;
+}, Q, Node = DefaultRoot<S>> = ValidateNodeQuery<S, Node, Q>;
+export type QueryResult<S extends {
+    [K: string]: any;
+}, Q, Node = DefaultRoot<S>> = InferNodeResult<S, Node, Q>;
+export type ConstantScalar = ConstantScalarType;
+export type InferInput<T, Scalars extends {
+    [K: string]: any;
+} = {}> = InferInputType<T, Scalars>;
+export type InferResolvedInput<T, Scalars extends {
+    [K: string]: any;
+} = {}> = InferResolvedInputType<T, Scalars>;
+export type ResolveType<O extends TypeOptions = {}, Scalars extends {
+    [K: string]: any;
+} = {}, I = undefined, Extensions extends {} = {}> = ResolveTypeDef<O, Scalars, I, Extensions>;
+export type TypedClient<S extends {
+    [K: string]: any;
+}, Client extends {
+    execute: (options: any) => Promise<any>;
+} = {
+    execute: (options: {
+        query: any;
+    }) => Promise<any>;
+}, Node = DefaultRoot<S>> = TypedClientType<S, Client, Node>;
+import type { InnerType } from '#types/input-types.js';
+import type { InnerSchema } from '#types/input-types.js';
+import type { DefaultRoot } from '#types/query-types.js';
+import type { UntypedQuery } from '#types/query-types.js';
+import type { LooseNodeQuery } from '#types/query-types.js';
+import type { ValidateNodeQuery } from '#types/query-types.js';
+import type { InferNodeResult } from '#types/query-types.js';
+import type { ConstantScalar as ConstantScalarType } from '#types/input-types.js';
+import type { InferInput as InferInputType } from '#types/input-types.js';
+import type { InferResolvedInput as InferResolvedInputType } from '#types/input-types.js';
+import type { ResolveType as ResolveTypeDef } from '#types/input-types.js';
+import type { TypedClient as TypedClientType } from '#types/query-types.js';
