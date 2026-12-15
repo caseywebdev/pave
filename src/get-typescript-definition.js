@@ -65,6 +65,39 @@ const needsParens = typeStr =>
 const wrapIfNeeded = typeStr =>
   needsParens(typeStr) ? `(${typeStr})` : typeStr;
 
+/** @param {any} node */
+const isEmptyResolve = node =>
+  isRecord(node) &&
+  !isArray(node) &&
+  !('optional' in node) &&
+  !('nullable' in node) &&
+  !('arrayOf' in node) &&
+  !('oneOf' in node) &&
+  !('object' in node) &&
+  !('type' in node) &&
+  !('resolve' in node) &&
+  !('validate' in node);
+
+/**
+ * @param {any} oneOfNode
+ * @param {string} key
+ * @param {any} variant
+ */
+const isLiteralOneOfVariant = (oneOfNode, key, variant) => {
+  if (!isEmptyResolve(variant) || typeof oneOfNode.resolveType !== 'function') {
+    return false;
+  }
+
+  try {
+    return (
+      oneOfNode.resolveType(key) === key &&
+      oneOfNode.resolveType(`${key}\0`) !== key
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
  * @param {any[]} elements
  * @param {{ [K: string]: any }} schema
@@ -158,8 +191,10 @@ const renderInputType = (
   if (node.oneOf) {
     /** @type {string[]} */
     const parts = [];
-    for (const [, variant] of getSortedEntries(node.oneOf)) {
-      const rendered = renderInputType(variant, schema, scalars, seen);
+    for (const [key, variant] of getSortedEntries(node.oneOf)) {
+      const rendered = isLiteralOneOfVariant(node, key, variant)
+        ? formatLiteral(key)
+        : renderInputType(variant, schema, scalars, seen);
       if (!parts.includes(rendered)) parts.push(rendered);
     }
 
@@ -348,8 +383,10 @@ const renderSchemaNode = (node, schema, scalars, topLevelName) => {
   }
 
   if (node.oneOf) {
-    const variants = getSortedEntries(node.oneOf).map(
-      ([k, v]) => `${formatKey(k)}: ${renderSchemaNode(v, schema, scalars)}`
+    const variants = getSortedEntries(node.oneOf).map(([k, v]) =>
+      isLiteralOneOfVariant(node, k, v)
+        ? `${formatKey(k)}: { kind: 'scalar'; value: ${formatLiteral(k)} }`
+        : `${formatKey(k)}: ${renderSchemaNode(v, schema, scalars)}`
     );
     return `{ kind: 'oneOf'; variants: { ${variants.join('; ')} } }`;
   }

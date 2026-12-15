@@ -194,6 +194,28 @@ export default () => {
     type: 'string'
   });
 
+  const sortOrder = defineAppType({
+    examples: [
+      { description: 'Ascending', input: 'asc' },
+      { description: 'Nulls first', input: 'asc nulls first' }
+    ],
+    input: {
+      oneOf: {
+        asc: { description: 'Ascending, nulls last' },
+        'asc nulls first': { description: 'Ascending, nulls first' },
+        desc: { description: 'Descending, nulls first' },
+        'desc nulls last': { description: 'Descending, nulls last' }
+      },
+      resolveType: (/** @type {string} */ value) => value
+    },
+    resolve: ({ input }) => {
+      /** @type {'asc' | 'asc nulls first' | 'desc' | 'desc nulls last'} */
+      const order = input;
+      return order;
+    },
+    type: 'string'
+  });
+
   // 3. Nesting inside root and assigning directly to Schema<AppTypeOptions> with zero casts!
   const root = defineAppType({
     defaultValue: {},
@@ -201,7 +223,9 @@ export default () => {
       defaultValue: {},
       object: { sessionToken: { nullable: 'string' } }
     },
-    type: { object: { oneOfUnion, simpleField, updateUser, withDefault } }
+    type: {
+      object: { oneOfUnion, simpleField, sortOrder, updateUser, withDefault }
+    }
   });
 
   /** @type {AppSchema} */

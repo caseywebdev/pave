@@ -96,6 +96,27 @@
 
 /**
  * @template T
+ * @typedef {T extends string | readonly unknown[]
+ *   ? false
+ *   : T extends object
+ *     ? keyof T &
+ *         (
+ *           | 'arrayOf'
+ *           | 'nullable'
+ *           | 'object'
+ *           | 'oneOf'
+ *           | 'optional'
+ *           | 'resolve'
+ *           | 'type'
+ *           | 'validate'
+ *         ) extends never
+ *       ? true
+ *       : false
+ *     : false} IsEmptyOneOfVariant
+ */
+
+/**
+ * @template T
  * @template {{ [K: string]: any }} Scalars
  * @template {boolean} Resolved
  * @template {number} Depth
@@ -117,12 +138,14 @@
  *                   readonly oneOf: infer U extends Record<string, unknown>;
  *                 }
  *               ? {
- *                   [K in keyof U]: InferValue<
- *                     U[K],
- *                     Scalars,
- *                     Resolved,
- *                     InputPrevDepth[Depth]
- *                   >;
+ *                   [K in keyof U]: IsEmptyOneOfVariant<U[K]> extends true
+ *                     ? K & string
+ *                     : InferValue<
+ *                         U[K],
+ *                         Scalars,
+ *                         Resolved,
+ *                         InputPrevDepth[Depth]
+ *                       >;
  *                 }[keyof U]
  *               : T extends {
  *                     readonly object: infer U extends readonly unknown[];

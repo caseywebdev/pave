@@ -5,6 +5,7 @@ import { validateSchema } from '#src/validate-schema.js';
 
 export default () => {
   const schema = validateSchema({
+    extensions: { resolve: { description: { optional: {} } } },
     schema: {
       boolean: { resolve: ({ value }) => value },
       constant: { input: { nullable: {} }, resolve: ({ value }) => value },
@@ -19,10 +20,7 @@ export default () => {
       },
       trimmedString: { type: 'string', validate: ({ value }) => value.trim() },
       mode: {
-        oneOf: {
-          fast: { type: 'constant', typeInput: 'fast' },
-          slow: { type: 'constant', typeInput: 'slow' }
-        },
+        oneOf: { fast: { description: 'Fast mode' }, slow: {} },
         resolveType: value => value
       },
       item: {
@@ -60,6 +58,14 @@ export default () => {
             oneOf: { item: 'item', text: 'string' },
             resolveType: value => (typeof value === 'string' ? 'text' : 'item')
           },
+          untypedStringBranch: {
+            input: {
+              oneOf: { anyString: {}, item: { object: { id: 'string' } } },
+              resolveType: value =>
+                typeof value === 'string' ? 'anyString' : 'item'
+            },
+            type: 'string'
+          },
           unknownScalar: { resolve: () => 123 }
         }
       }
@@ -94,7 +100,7 @@ export default () => {
       "  float: { kind: 'scalar'; value: number };",
       "  item: { kind: 'object'; fields: { 'a-b': 'string'; id: 'string'; tags: { kind: 'array'; of: 'string' } } };",
       "  mode: { kind: 'oneOf'; variants: { fast: { kind: 'scalar'; value: 'fast' }; slow: { kind: 'scalar'; value: 'slow' } } };",
-      "  root: { kind: 'object'; fields: { aliasScalar: { kind: 'scalar'; value: string }; constantField: { kind: 'scalar'; value: 'it\\'s' }; dict: { kind: 'object'; fields: { fixed: 'string' }; defaultType: 'float' }; expr: 'expression'; getItem: { kind: 'wrap'; of: { kind: 'nullable'; of: 'item' }; input: { id: string; kind: 'item'; limit?: number; mode?: 'fast' | 'slow'; note?: string | null; pair: [string, number?]; restTuple: { '0': string } & Record<string, boolean>; tags?: string[] }; inputRequired: true }; getWrapped: { kind: 'wrap'; of: { kind: 'object'; fields: { count: 'float' }; defaultType: 'string' }; input: { q: string }; inputRequired: true }; inlineTuple: { kind: 'object'; fields: { 0: 'string'; 1: 'float' } }; optionalFlag: { kind: 'optional'; of: 'boolean' }; self: 'root'; union: { kind: 'oneOf'; variants: { item: 'item'; text: 'string' } }; unknownScalar: { kind: 'scalar'; value: unknown } } };",
+      "  root: { kind: 'object'; fields: { aliasScalar: { kind: 'scalar'; value: string }; constantField: { kind: 'scalar'; value: 'it\\'s' }; dict: { kind: 'object'; fields: { fixed: 'string' }; defaultType: 'float' }; expr: 'expression'; getItem: { kind: 'wrap'; of: { kind: 'nullable'; of: 'item' }; input: { id: string; kind: 'item'; limit?: number; mode?: 'fast' | 'slow'; note?: string | null; pair: [string, number?]; restTuple: { '0': string } & Record<string, boolean>; tags?: string[] }; inputRequired: true }; getWrapped: { kind: 'wrap'; of: { kind: 'object'; fields: { count: 'float' }; defaultType: 'string' }; input: { q: string }; inputRequired: true }; inlineTuple: { kind: 'object'; fields: { 0: 'string'; 1: 'float' } }; optionalFlag: { kind: 'optional'; of: 'boolean' }; self: 'root'; union: { kind: 'oneOf'; variants: { item: 'item'; text: 'string' } }; unknownScalar: { kind: 'scalar'; value: unknown }; untypedStringBranch: { kind: 'scalar'; value: string; input: unknown | { id: string }; inputRequired: true } } };",
       "  string: { kind: 'scalar'; value: string; input: { maxLength?: number } };",
       "  trimmedString: { kind: 'scalar'; value: string };",
       '};',
