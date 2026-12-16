@@ -6,20 +6,20 @@ import { type PaveErrorCode, throwPaveError } from './throw-pave-error.ts';
 const { isArray } = Array;
 
 type TypeObject = {
-  arrayOf?: Type<any>;
+  arrayOf?: Type;
   cost?: number | ((options: any) => number);
-  defaultType?: Type<any>;
+  defaultType?: Type;
   defaultValue?: any;
-  input?: Type<any>;
+  input?: Type;
   maxLength?: number;
   minLength?: number;
-  nullable?: Type<any>;
-  object?: { [K: string]: Type<any> } | Type<any>[];
-  oneOf?: { [K: string]: Type<any> };
-  optional?: Type<any>;
+  nullable?: Type;
+  object?: { [K: string]: Type } | Type[];
+  oneOf?: { [K: string]: Type };
+  optional?: Type;
   resolve?: ((options: any) => any) | {} | null;
   resolveType?: (value: any) => string;
-  type?: Type<any>;
+  type?: Type;
   typeInput?: any;
   validate?: (options: any) => any;
 };
@@ -35,7 +35,7 @@ export const validateValue = (options: {
 }): any => {
   let { context, object, path = [], value } = options;
   const { query, schema } = options;
-  let type: string | TypeObject | Type<any>[] | undefined = options.type as any;
+  let type: string | TypeObject | Type[] | undefined = options.type;
   let typeInput: any;
 
   const fail: (code: PaveErrorCode, extra?: { [K: string]: any }) => never = (
@@ -188,7 +188,7 @@ export const validateValue = (options: {
     if (type.object) {
       if (!isObject(value)) fail('expectedObject');
 
-      const objectTypes = type.object as { [K: string]: Type<any> };
+      const objectTypes = type.object as { [K: string]: Type };
       let check: { [K: string]: any } = {};
       for (const key in type.object) check[key] = undefined;
       check = { ...check, ...value };

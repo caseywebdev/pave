@@ -34,8 +34,8 @@ export const validateSchema = <S extends Schema<any> = AnySchema>({
   };
 
   const seenValues = new Set();
-  const type: Type<any> = {};
-  const typeObject: Type<any> = { object: {}, defaultType: type };
+  const type: Type = {};
+  const typeObject: Type = { object: {}, defaultType: type };
   const shared = {
     cost: {
       optional: {
@@ -57,7 +57,7 @@ export const validateSchema = <S extends Schema<any> = AnySchema>({
           value
         }: {
           path: string[];
-          schema: Schema<any>;
+          schema: Schema;
           value: unknown;
         }) => {
           const keys = Object.keys(schema);
@@ -124,7 +124,7 @@ export const validateSchema = <S extends Schema<any> = AnySchema>({
           ...rest
         }: {
           path: string[];
-          schema: Schema<any>;
+          schema: Schema;
           value: any;
           [K: string]: any;
         }) => {

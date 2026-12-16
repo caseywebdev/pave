@@ -86,7 +86,7 @@ export const createClient = <
 
     execute: async ({ query, ...rest }) => {
       query = transform({ query });
-      const data = await execute({ query, ...rest } as Parameters<Execute>[0]);
+      const data = await execute({ query, ...rest });
       client.update({ data, query });
       return data;
     },

@@ -47,7 +47,7 @@ export const validateQuery = (options: {
 
     if (isArray(type)) type = { object: type };
 
-    const typeObj = type as { [K: string]: any };
+    const typeObj = type;
 
     if (typeObj.optional) {
       type = typeObj.optional;
@@ -130,7 +130,7 @@ export const validateQuery = (options: {
       query: { $: skipInput, ...restQuery },
       schema,
       type: typeObj.type
-    }) as { [K: string]: any };
+    });
 
     if (_) validatedQuery._ = _;
 
