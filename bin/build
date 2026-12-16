@@ -1,23 +1,9 @@
 #!/bin/sh -e
 
-node_modules/.bin/kiss-test 'src/**/*.test.js'
+rm -rf dist
 
 node_modules/.bin/eslint --fix
 
-node_modules/.bin/tsc \
-  --allowJs \
-  --declaration \
-  --emitDeclarationOnly \
-  --module NodeNext \
-  --moduleResolution NodeNext \
-  --outDir types \
-  --rootDir src \
-  --strict \
-  --target ESNext \
-  src/index.js
+node_modules/.bin/tsc
 
-# Fix the generated types
-sed -i.bak -e 's/#src/#types/' types/*.d.ts
-rm types/*.bak
-
-node_modules/.bin/tsc || true
+node_modules/.bin/kiss-test 'dist/**/*.test.js'

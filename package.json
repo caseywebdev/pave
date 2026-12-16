@@ -9,12 +9,12 @@
     "url": "git+https://github.com/caseywebdev/pave.git"
   },
   "imports": {
-    "#*": "./*"
+    "#src/*": "./dist/*"
   },
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "default": "./src/index.js"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     }
   },
   "devDependencies": {
@@ -26,8 +26,7 @@
     "watchy": "0.12"
   },
   "files": [
-    "/src",
-    "!/src/*.test.js",
-    "/types"
+    "/dist",
+    "!/dist/**/*.test.*"
   ]
 }
