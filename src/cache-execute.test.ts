@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { cacheExecute } from '#src/cache-execute.js';
+import { cacheExecute } from './cache-execute.js';
 
 export default {
   missing: () => {

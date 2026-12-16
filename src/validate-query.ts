@@ -1,7 +1,8 @@
-import type { Query, Schema, Type } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
-import { type PaveErrorCode, throwPaveError } from '#src/throw-pave-error.js';
-import { validateValue } from '#src/validate-value.js';
+import { isObject } from './is-object.js';
+import { type PaveErrorCode, throwPaveError } from './throw-pave-error.js';
+import { validateValue } from './validate-value.js';
+
+import type { Query, Schema, Type } from './index.js';
 
 const { isArray } = Array;
 

@@ -1,4 +1,4 @@
-import { isObject } from '#src/is-object.js';
+import { isObject } from './is-object.js';
 
 const { isArray } = Array;
 

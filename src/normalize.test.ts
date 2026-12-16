@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 
-import { injectType } from '#src/inject-type.js';
-import { normalize } from '#src/normalize.js';
+import { injectType } from './inject-type.js';
+import { normalize } from './normalize.js';
 
 export default {
   'from _root': () => {

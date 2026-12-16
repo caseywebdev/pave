@@ -1,5 +1,5 @@
-import { levenshtein } from '#src/levenshtein.js';
-import { PaveError } from '#src/pave-error.js';
+import { levenshtein } from './levenshtein.js';
+import { PaveError } from './pave-error.js';
 
 const { Intl } = globalThis;
 

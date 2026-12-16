@@ -1,5 +1,6 @@
-import type { Query } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
+import { isObject } from './is-object.js';
+
+import type { Query } from './index.js';
 
 const { isArray } = Array;
 

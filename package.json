@@ -8,9 +8,6 @@
     "type": "git",
     "url": "git+https://github.com/caseywebdev/pave.git"
   },
-  "imports": {
-    "#src/*": "./dist/*"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

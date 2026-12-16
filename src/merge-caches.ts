@@ -1,5 +1,5 @@
-import { isObject } from '#src/is-object.js';
-import { mergeRefs } from '#src/merge-refs.js';
+import { isObject } from './is-object.js';
+import { mergeRefs } from './merge-refs.js';
 
 const { isArray } = Array;
 

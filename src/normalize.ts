@@ -1,7 +1,8 @@
-import type { Query } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
-import { normalizeKey } from '#src/normalize-key.js';
-import { normalizeRoot } from '#src/normalize-root.js';
+import { isObject } from './is-object.js';
+import { normalizeKey } from './normalize-key.js';
+import { normalizeRoot } from './normalize-root.js';
+
+import type { Query } from './index.js';
 
 const { isArray } = Array;
 

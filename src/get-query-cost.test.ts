@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 
-import { getQueryCost } from '#src/get-query-cost.js';
-import { validateSchema } from '#src/validate-schema.js';
+import { getQueryCost } from './get-query-cost.js';
+import { validateSchema } from './validate-schema.js';
 
 export default () => {
   assert.equal(

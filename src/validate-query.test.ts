@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { validateQuery } from '#src/validate-query.js';
+import { validateQuery } from './validate-query.js';
 
 export default {
   simple: () => {
