@@ -1,7 +1,7 @@
 export const levenshtein = (a: string, b: string): number => {
   let [v0, v1]: [number[], number[]] = [
-    new Array(b.length + 1),
-    new Array(b.length + 1)
+    Array.from({ length: b.length + 1 }),
+    Array.from({ length: b.length + 1 })
   ];
 
   for (let i = 0; i <= b.length; ++i) v0[i] = i;

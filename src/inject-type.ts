@@ -1,5 +1,5 @@
-import type { Query } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
+import type { Query } from './index.ts';
+import { isObject } from './is-object.ts';
 
 export const injectType = <T extends Query>(query: T): T => {
   if (!isObject(query)) return query;

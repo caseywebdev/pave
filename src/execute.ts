@@ -1,8 +1,8 @@
-import { Context } from '#src/context.js';
-import type { Query, Schema, Type } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
-import { type PaveErrorCode, throwPaveError } from '#src/throw-pave-error.js';
-import { validateValue } from '#src/validate-value.js';
+import { Context } from './context.ts';
+import type { Query, Schema, Type } from './index.ts';
+import { isObject } from './is-object.ts';
+import { type PaveErrorCode, throwPaveError } from './throw-pave-error.ts';
+import { validateValue } from './validate-value.ts';
 
 const { Promise } = globalThis;
 

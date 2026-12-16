@@ -1,6 +1,6 @@
-import type { Schema, Type } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
-import { validateValue } from '#src/validate-value.js';
+import type { Schema, Type } from './index.ts';
+import { isObject } from './is-object.ts';
+import { validateValue } from './validate-value.ts';
 
 const { Set } = globalThis;
 

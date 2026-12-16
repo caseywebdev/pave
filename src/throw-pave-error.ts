@@ -1,5 +1,5 @@
-import { levenshtein } from '#src/levenshtein.js';
-import { PaveError } from '#src/pave-error.js';
+import { levenshtein } from './levenshtein.ts';
+import { PaveError } from './pave-error.ts';
 
 const { Intl } = globalThis;
 
@@ -23,27 +23,19 @@ const getSuggestion = (provided: string, expected: string[]) => {
 
 const messages = {
   expectedArray: ({ path, value }) =>
-    `The value ${JSON.stringify(value)} at ${formatPath(
-      path
-    )} must be an array`,
+    `The value ${JSON.stringify(value)} at ${formatPath(path)} must be an array`,
 
   expectedArrayMaxLength: ({ type: { maxLength }, path, value: { length } }) =>
-    `The array with length ${length} at ${formatPath(
-      path
-    )} must be at most length ${maxLength}`,
+    `The array with length ${length} at ${formatPath(path)} must be at most length ${maxLength}`,
 
   expectedArrayMinLength: ({ path, type: { minLength }, value: { length } }) =>
-    `The array with length ${length} at ${formatPath(
-      path
-    )} must be at least length ${minLength}`,
+    `The array with length ${length} at ${formatPath(path)} must be at least length ${minLength}`,
 
   expectedNonNull: ({ path }) =>
     `A non-null value is required at ${formatPath(path)}`,
 
   expectedObject: ({ path, value }) =>
-    `The value ${JSON.stringify(value)} at ${formatPath(
-      path
-    )} must be an object`,
+    `The value ${JSON.stringify(value)} at ${formatPath(path)} must be an object`,
 
   expectedOneOfType: ({ path, type: { oneOf }, value }) =>
     `The value ${JSON.stringify(value)} at ${formatPath(
@@ -51,17 +43,13 @@ const messages = {
     )} does not resolve to ${formatOr(Object.keys(oneOf))}`,
 
   expectedOneOfTypeField: ({ field, path, type: { oneOf } }) =>
-    `The field ${JSON.stringify(field)} does not exist at ${formatPath(
-      path
-    )}${getSuggestion(
+    `The field ${JSON.stringify(field)} does not exist at ${formatPath(path)}${getSuggestion(
       field,
       Object.keys(oneOf).map(name => `_on_${name}`)
     )}`,
 
   invalidQuery: ({ path, query }) =>
-    `The query object ${JSON.stringify(query)} at ${formatPath(
-      path
-    )} is invalid`,
+    `The query object ${JSON.stringify(query)} at ${formatPath(path)} is invalid`,
 
   unexpectedField: ({ field, path }) =>
     `The field ${JSON.stringify(
@@ -76,10 +64,7 @@ const messages = {
   unknownField: ({ alias, field, path, type: { object } }) =>
     `The field ${JSON.stringify(field)}${
       alias === field ? '' : ` (aliased as ${JSON.stringify(alias)})`
-    } does not exist at ${formatPath(path)}${getSuggestion(
-      field,
-      Object.keys(object)
-    )}`,
+    } does not exist at ${formatPath(path)}${getSuggestion(field, Object.keys(object))}`,
 
   unknownType: ({ path, type }) =>
     `The type ${JSON.stringify(type)} at ${formatPath(path)} does not exist`

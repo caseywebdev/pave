@@ -1,9 +1,6 @@
 #!/bin/sh -e
 
-rm -rf dist
-
-node_modules/.bin/eslint --fix
-
-node_modules/.bin/tsc
-
+node_modules/.bin/oxfmt src
+node_modules/.bin/oxlint src --deny-warnings --fix
+rm -rf dist && node_modules/.bin/tsc
 node_modules/.bin/kiss-test 'dist/**/*.test.js'

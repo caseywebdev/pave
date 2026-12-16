@@ -1,6 +1,6 @@
-import assert from 'node:assert/strict';
+import { strict as assert } from 'node:assert';
 
-import { normalizeRoot } from '#src/normalize-root.js';
+import { normalizeRoot } from './normalize-root.ts';
 
 export default {
   'without $': () => assert.equal(normalizeRoot({ query: {} }), '_root'),

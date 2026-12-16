@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 
-import { PaveError } from '#src/pave-error.js';
-import { validateValue } from '#src/validate-value.js';
+import { PaveError } from './pave-error.ts';
+import { validateValue } from './validate-value.ts';
 
 export default () => {
   assert.deepEqual(

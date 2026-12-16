@@ -1,5 +1,5 @@
-import type { Query, Schema, Type } from '#src/index.js';
-import { isObject } from '#src/is-object.js';
+import type { Query, Schema, Type } from './index.ts';
+import { isObject } from './is-object.ts';
 
 const { isArray } = Array;
 

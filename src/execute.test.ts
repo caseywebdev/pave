@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert';
 
-import { Context } from '#src/context.js';
-import { execute } from '#src/execute.js';
-import { validateQuery } from '#src/validate-query.js';
-import { validateSchema } from '#src/validate-schema.js';
+import { Context } from './context.ts';
+import { execute } from './execute.ts';
+import { validateQuery } from './validate-query.ts';
+import { validateSchema } from './validate-schema.ts';
 
 export default async () => {
   assert.deepEqual(

@@ -88,14 +88,14 @@ export type Query =
   | { _?: string; $?: any; _type?: { [K in keyof any]: never } }
   | { [K: string]: Query };
 
-export { Context } from '#src/context.js';
-export { type Client, createClient, type Watcher } from '#src/create-client.js';
-export { execute } from '#src/execute.js';
-export { getQueryCost } from '#src/get-query-cost.js';
-export { injectType } from '#src/inject-type.js';
-export { levenshtein } from '#src/levenshtein.js';
-export { mergeRefs } from '#src/merge-refs.js';
-export { PaveError } from '#src/pave-error.js';
-export { validateQuery } from '#src/validate-query.js';
-export { validateSchema } from '#src/validate-schema.js';
-export { validateValue } from '#src/validate-value.js';
+export { Context } from './context.ts';
+export { type Client, createClient, type Watcher } from './create-client.ts';
+export { execute } from './execute.ts';
+export { getQueryCost } from './get-query-cost.ts';
+export { injectType } from './inject-type.ts';
+export { levenshtein } from './levenshtein.ts';
+export { mergeRefs } from './merge-refs.ts';
+export { PaveError } from './pave-error.ts';
+export { validateQuery } from './validate-query.ts';
+export { validateSchema } from './validate-schema.ts';
+export { validateValue } from './validate-value.ts';

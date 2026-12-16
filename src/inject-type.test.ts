@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { injectType } from '#src/inject-type.js';
+import { injectType } from './inject-type.ts';
 
 export default () => {
   assert.deepEqual(

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { normalizeKey } from '#src/normalize-key.js';
+import { normalizeKey } from './normalize-key.ts';
 
 export default {
   'without $': () =>

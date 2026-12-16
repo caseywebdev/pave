@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { validateQuery } from '#src/validate-query.js';
+import { validateQuery } from './validate-query.ts';
 
 export default {
   simple: () => {
@@ -120,9 +120,7 @@ export default {
               if (values.includes(value)) return value;
 
               throw new Error(
-                `Expected ${JSON.stringify(value)} to be one of ${values.join(
-                  ', '
-                )}`
+                `Expected ${JSON.stringify(value)} to be one of ${values.join(', ')}`
               );
             }
           },

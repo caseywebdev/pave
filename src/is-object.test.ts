@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { isObject } from '#src/is-object.js';
+import { isObject } from './is-object.ts';
 
 export default {
   withKeys: () => assert.deepEqual(isObject({ a: 1 }), true),

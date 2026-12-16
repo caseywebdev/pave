@@ -1,9 +1,9 @@
-import { cacheExecute } from '#src/cache-execute.js';
-import type { Query } from '#src/index.js';
-import { injectType } from '#src/inject-type.js';
-import { mergeCaches } from '#src/merge-caches.js';
-import { mergeRefs } from '#src/merge-refs.js';
-import { normalize } from '#src/normalize.js';
+import { cacheExecute } from './cache-execute.ts';
+import type { Query } from './index.ts';
+import { injectType } from './inject-type.ts';
+import { mergeCaches } from './merge-caches.ts';
+import { mergeRefs } from './merge-refs.ts';
+import { normalize } from './normalize.ts';
 
 const { Set } = globalThis;
 

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { mergeRefs } from '#src/merge-refs.js';
+import { mergeRefs } from './merge-refs.ts';
 
 const isEqual = (a: unknown, b: unknown) => mergeRefs(a, b) === b;
 

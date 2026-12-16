@@ -1,16 +1,17 @@
 {
   "name": "pave",
-  "type": "module",
   "version": "0.13.39",
-  "author": "Casey Foster <c@sey.me>",
   "license": "MIT",
+  "author": "Casey Foster <c@sey.me>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/caseywebdev/pave.git"
   },
-  "imports": {
-    "#src/*": "./dist/*"
-  },
+  "files": [
+    "/dist",
+    "!/dist/**/*.test.*"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -18,15 +19,11 @@
     }
   },
   "devDependencies": {
-    "@types/node": "25",
-    "eslint-config-coderiety": "2",
-    "eslint": "9",
-    "kiss-test": "0.2",
-    "typescript": "5",
+    "@types/node": "26",
+    "kiss-test": "0.3",
+    "oxfmt": "0.83",
+    "oxlint": "1",
+    "typescript": "7",
     "watchy": "0.12"
-  },
-  "files": [
-    "/dist",
-    "!/dist/**/*.test.*"
-  ]
+  }
 }

@@ -1,4 +1,4 @@
-import { isObject } from '#src/is-object.js';
+import { isObject } from './is-object.ts';
 
 const { isArray } = Array;
 
@@ -9,7 +9,7 @@ export const mergeRefs = <T>(a: T, b: NoInfer<T>): T => {
     if (!isArray(b)) return a;
 
     const l = a.length;
-    const d = new Array(l);
+    const d = Array.from({ length: l });
     let c: unknown[] = l === b.length ? b : d;
     for (let i = 0; i < l; ++i) {
       if ((d[i] = mergeRefs(a[i], b[i])) !== b[i]) c = d;

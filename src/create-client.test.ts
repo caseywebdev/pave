@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 
-import { createClient } from '#src/create-client.js';
+import { createClient } from './create-client.ts';
 
 const execute = async () => ({});
 
