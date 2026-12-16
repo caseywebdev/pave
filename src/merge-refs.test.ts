@@ -24,9 +24,7 @@ const createRandomObj = (depth = 0): any => {
             : undefined;
   }
 
-  const values = Array(10)
-    .fill(undefined)
-    .map(() => createRandomObj(depth + 1));
+  const values = Array.from({ length: 10 }, () => createRandomObj(depth + 1));
   return random < 0.5 ? values : Object.fromEntries(Object.entries(values));
 };
 
