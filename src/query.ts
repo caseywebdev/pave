@@ -47,9 +47,9 @@ type ExactInput<Actual, Expected, Depth extends number = 5> = [Depth] extends [
                         K in Exclude<keyof Actual, keyof Expected>
                       ]: never;
                     } & {
-                      readonly [K in keyof Actual & keyof Expected]:
+                      readonly [K in keyof Actual & keyof Expected]?:
                         | ExactInput<
-                            Actual[K],
+                            Exclude<Actual[K], undefined>,
                             Exclude<Expected[K], undefined>,
                             PrevDepth[Depth]
                           >

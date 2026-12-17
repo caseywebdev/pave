@@ -586,7 +586,37 @@ export default {
           IsExact<typeof disabledRes, undefined>
         > = true;
 
-        consume(_checkDynamic, _checkCond, _checkDisabled);
+        const maybeLimit = (enabled ? 5 : null) as number | null;
+        const maybeWhere = (
+          enabled ? ['=', 'name', 'Jane'] : null
+        ) as Expression | null;
+        const spreadInputRes = await execute({
+          query: {
+            users: {
+              $: {
+                ...(maybeLimit && { limit: maybeLimit }),
+                ...(maybeWhere && { where: maybeWhere })
+              },
+              items: { id: {} }
+            }
+          },
+          schema: runtimeSchema,
+          type: 'root'
+        });
+
+        consume(_checkDynamic, _checkCond, _checkDisabled, spreadInputRes);
+
+        await execute({
+          query: {
+            createAccount: {
+              // @ts-expect-error conditionally spread extra property in $ input
+              $: { ...(enabled && { extra: true }), name: 'Acme' },
+              version: {}
+            }
+          },
+          schema: runtimeSchema,
+          type: 'root'
+        });
 
         await execute({
           // @ts-expect-error nested unknown field typo
