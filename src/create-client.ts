@@ -1,5 +1,11 @@
 import { cacheExecute } from './cache-execute.ts';
-import type { Query } from './index.ts';
+import type {
+  InferQueryResult,
+  Query,
+  SchemaTypes,
+  UntypedQuery,
+  ValidateQuery
+} from './index.ts';
 import { injectType } from './inject-type.ts';
 import { mergeCaches } from './merge-caches.ts';
 import { mergeRefs } from './merge-refs.ts';
@@ -32,7 +38,110 @@ export type Client<
     | { data: any; unwatch: () => boolean };
 };
 
-export const createClient = <
+export type TypedClient<
+  Types extends SchemaTypes,
+  Root extends keyof Types & string,
+  ExtraOptions extends { [K: string]: any } = {},
+  InjectType extends boolean = true
+> = {
+  cache: { [K: string]: any };
+  cacheExecute: {
+    <const Q extends Query<Types, Root> | UntypedQuery>(options: {
+      key?: undefined;
+      query: Q &
+        NoInfer<UntypedQuery extends Q ? Q : ValidateQuery<Types, Root, Q>>;
+    }): UntypedQuery extends Q
+      ? any
+      : InferQueryResult<Types, Root, Q, InjectType> | undefined;
+    (options: { key: string; query: UntypedQuery }): any;
+  };
+  cacheUpdate: (options: {
+    data: any;
+  }) => TypedClient<Types, Root, ExtraOptions, InjectType>;
+  execute: <const Q extends Query<Types, Root> | UntypedQuery>(
+    options: Omit<ExtraOptions, 'query'> & {
+      query: Q &
+        NoInfer<UntypedQuery extends Q ? Q : ValidateQuery<Types, Root, Q>>;
+    }
+  ) => Promise<
+    UntypedQuery extends Q ? any : InferQueryResult<Types, Root, Q, InjectType>
+  >;
+  update: <const Q extends Query<Types, Root> | UntypedQuery>(options: {
+    data: UntypedQuery extends Q
+      ? any
+      : InferQueryResult<Types, Root, Q, InjectType>;
+    query: Q &
+      NoInfer<UntypedQuery extends Q ? Q : ValidateQuery<Types, Root, Q>>;
+  }) => TypedClient<Types, Root, ExtraOptions, InjectType>;
+  watch: {
+    (options: {
+      data?: any;
+      onChange: (data: { [K: string]: any }) => void;
+      query?: undefined;
+    }): { data?: undefined; unwatch: () => boolean };
+    <const Q extends Query<Types, Root> | UntypedQuery>(options: {
+      data?: UntypedQuery extends Q
+        ? any
+        : InferQueryResult<Types, Root, Q, InjectType>;
+      onChange: (
+        data: UntypedQuery extends Q
+          ? any
+          : InferQueryResult<Types, Root, Q, InjectType>
+      ) => void;
+      query: Q &
+        NoInfer<UntypedQuery extends Q ? Q : ValidateQuery<Types, Root, Q>>;
+    }): {
+      data: UntypedQuery extends Q
+        ? any
+        : InferQueryResult<Types, Root, Q, InjectType> | undefined;
+      unwatch: () => boolean;
+    };
+  };
+};
+
+type CreateClientOptions<ExecuteFn> = {
+  cache?: { [K: string]: any };
+  execute: ExecuteFn;
+  getKey?: (value: { [K: string]: any }) => string | null;
+  transformQuery?: ((options: { key?: string; query: Query }) => Query) | null;
+};
+
+type CreateClient = {
+  <
+    Execute extends (options: {
+      query: Query;
+      [K: string]: any;
+    }) => Promise<any>
+  >(
+    options: CreateClientOptions<Execute>
+  ): Client<Execute>;
+  <
+    Types extends SchemaTypes,
+    Root extends keyof Types & string,
+    ExtraOptions extends { [K: string]: any } = {}
+  >(
+    options: Omit<
+      CreateClientOptions<
+        (
+          options: Omit<ExtraOptions, 'query'> & { query: Query }
+        ) => Promise<any>
+      >,
+      'transformQuery'
+    > & { transformQuery: null }
+  ): TypedClient<Types, Root, ExtraOptions, false>;
+  <
+    Types extends SchemaTypes,
+    Root extends keyof Types & string,
+    ExtraOptions extends { [K: string]: any } = {},
+    InjectType extends boolean = true
+  >(
+    options: CreateClientOptions<
+      (options: Omit<ExtraOptions, 'query'> & { query: Query }) => Promise<any>
+    >
+  ): TypedClient<Types, Root, ExtraOptions, InjectType>;
+};
+
+export const createClient: CreateClient = <
   Execute extends (options: { query: Query; [K: string]: any }) => Promise<any>
 >({
   cache,
@@ -44,7 +153,7 @@ export const createClient = <
   execute: Execute;
   getKey?: (value: { [K: string]: any }) => string | null;
   transformQuery?: ((options: { key?: string; query: Query }) => Query) | null;
-}): Client<Execute> => {
+}): any => {
   const transform =
     transformQuery === undefined
       ? defaultTransform

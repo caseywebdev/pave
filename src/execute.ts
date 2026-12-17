@@ -1,5 +1,14 @@
 import { Context } from './context.ts';
-import type { Query, Schema, Type } from './index.ts';
+import type {
+  ExtractSchemaTypes,
+  InferQueryResult,
+  Query,
+  Schema,
+  SchemaTypes,
+  Type,
+  UntypedQuery,
+  ValidateQuery
+} from './index.ts';
 import { isObject } from './is-object.ts';
 import { type PaveErrorCode, throwPaveError } from './throw-pave-error.ts';
 import { validateValue } from './validate-value.ts';
@@ -27,7 +36,44 @@ type TypeObject = {
   validate?: (options: any) => any;
 };
 
-export const execute = async (options: {
+type ValidateExecutedQuery<S, TypeName, Q> =
+  ExtractSchemaTypes<S> extends infer Types extends SchemaTypes
+    ? TypeName extends keyof Types & string
+      ? UntypedQuery extends Q
+        ? unknown
+        : ValidateQuery<Types, TypeName, Q>
+      : unknown
+    : unknown;
+
+type Execute = <
+  S extends { [K: string]: any } = Schema<any>,
+  const TypeName extends (ExtractSchemaTypes<S> extends SchemaTypes
+    ? (keyof ExtractSchemaTypes<S> & string) | Type<any>
+    : Type<any>) = Type<any>,
+  const Q extends (ExtractSchemaTypes<S> extends SchemaTypes
+    ? TypeName extends keyof ExtractSchemaTypes<S> & string
+      ? Query<ExtractSchemaTypes<S>, TypeName> | UntypedQuery
+      : UntypedQuery
+    : UntypedQuery) = any
+>(options: {
+  context?: any;
+  object?: any;
+  path?: string[];
+  query: Q & NoInfer<ValidateExecutedQuery<S, TypeName, Q>>;
+  schema: S;
+  type: TypeName;
+  value?: any;
+}) => Promise<
+  ExtractSchemaTypes<S> extends infer Types extends SchemaTypes
+    ? TypeName extends keyof Types & string
+      ? UntypedQuery extends Q
+        ? any
+        : InferQueryResult<Types, TypeName, Q, false>
+      : any
+    : any
+>;
+
+export const execute: Execute = async (options: {
   context?: any;
   object?: any;
   path?: string[];
