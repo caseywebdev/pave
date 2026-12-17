@@ -1,4 +1,12 @@
-import type { Query, Schema, Type } from './index.ts';
+import type {
+  ExtractSchemaTypes,
+  Query,
+  Schema,
+  SchemaTypes,
+  Type,
+  UntypedQuery,
+  ValidateQuery
+} from './index.ts';
 import { isObject } from './is-object.ts';
 import { type PaveErrorCode, throwPaveError } from './throw-pave-error.ts';
 import { validateValue } from './validate-value.ts';
@@ -7,13 +15,44 @@ const { isArray } = Array;
 
 const skipInput = {};
 
-export const validateQuery = (options: {
+type ValidateSchemaQuery<S, TypeName, Q> =
+  ExtractSchemaTypes<S> extends infer Types extends SchemaTypes
+    ? TypeName extends keyof Types & string
+      ? UntypedQuery extends Q
+        ? unknown
+        : ValidateQuery<Types, TypeName, Q>
+      : unknown
+    : unknown;
+
+type ValidateQueryFn = <
+  S extends { [K: string]: any } = Schema<any>,
+  const TypeName extends (ExtractSchemaTypes<S> extends SchemaTypes
+    ? (keyof ExtractSchemaTypes<S> & string) | Type<any>
+    : Type<any>) = Type<any>,
+  const Q extends (ExtractSchemaTypes<S> extends SchemaTypes
+    ? TypeName extends keyof ExtractSchemaTypes<S> & string
+      ? Query<ExtractSchemaTypes<S>, TypeName> | UntypedQuery
+      : UntypedQuery
+    : UntypedQuery) = any
+>(options: {
+  context?: any;
+  path?: string[];
+  query: Q & NoInfer<ValidateSchemaQuery<S, TypeName, Q>>;
+  schema: S;
+  type: TypeName;
+}) => ExtractSchemaTypes<S> extends SchemaTypes
+  ? UntypedQuery extends Q
+    ? Query
+    : Q
+  : Query;
+
+export const validateQuery: ValidateQueryFn = (options: {
   context?: any;
   path?: string[];
   query: Query;
   schema: Schema<any>;
   type: Type<any>;
-}): Query => {
+}): any => {
   const { context, path = [], schema } = options;
   let query: any = options.query;
   let type: any = options.type;

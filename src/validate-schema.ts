@@ -8,7 +8,7 @@ const { isArray } = Array;
 
 type AnySchema = Schema<{ extensions: { [K: string]: any }; typeName: string }>;
 
-export const validateSchema = <S extends Schema<any> = AnySchema>({
+export const validateSchema = <S extends { [K: string]: any } = AnySchema>({
   extensions,
   schema
 }: {
