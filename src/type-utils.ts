@@ -19,6 +19,32 @@ export type ExtractSchemaTypes<S> = 0 extends 1 & S
 
 export type IsAny<T> = 0 extends 1 & T ? true : false;
 
+export type ScalarKeys<Scalars> =
+  IsAny<Scalars> extends true
+    ? never
+    : [Scalars] extends [undefined]
+      ? never
+      : keyof {
+          [
+            K in keyof Scalars & string as Scalars[K] extends { kind: 'scalar' }
+              ? K
+              : Scalars[K] extends { kind: string }
+                ? never
+                : K
+          ]: never;
+        };
+
+export type ResolveScalarValue<
+  Scalars,
+  K extends PropertyKey
+> = K extends keyof Scalars
+  ? Scalars[K] extends { kind: 'scalar'; value: infer V }
+    ? V
+    : Scalars[K] extends { kind: string }
+      ? unknown
+      : Scalars[K]
+  : unknown;
+
 export type Simplify<T> = { [K in keyof T]: T[K] } & {};
 
 export type PrevDepth = [never, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];

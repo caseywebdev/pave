@@ -1,9 +1,14 @@
 import type { LooseQuery, SchemaTypes, UntypedQuery } from './query.ts';
-import type { SchemaTypesCarrier } from './type-utils.ts';
+import type {
+  IsAny,
+  ResolveScalarValue,
+  ScalarKeys,
+  SchemaTypesCarrier
+} from './type-utils.ts';
 
 export type Recursive<T> = T | RecursiveArray<T>;
 
-export type RecursiveArray<T> = Recursive<T>[];
+export type RecursiveArray<T> = readonly Recursive<T>[];
 
 export type Get<Value, Fallback> = undefined extends Value ? Fallback : Value;
 
@@ -22,25 +27,110 @@ export type SubType<O extends TypeOptions> = Type<{
   context: O['context'];
   extensions: O['extensions'];
   typeName: O['typeName'];
+  types: O['types'];
 }>;
 
-export type Type<O extends TypeOptions = {}> = Recursive<
-  | (O['typeName'] extends string ? O['typeName'] : never)
+type TypeCommon<O extends TypeOptions> = {
+  cost?:
+    | number
+    | ((options: {
+        context: Get<O['context'], any>;
+        cost: number;
+        input: Get<O['input'], any>;
+        object: Get<O['object'], any>;
+        path: string[];
+        query: Query;
+        schema: Schema<O>;
+        type: SubType<O>;
+        value: Get<O['value'], any>;
+      }) => number);
+  defaultValue?: any;
+} & Get<O['extensions'], {}>;
+
+type TypeValidate<O extends TypeOptions, V = Get<O['resolvedValue'], any>> = {
+  validate?: (options: {
+    context: Get<O['context'], any>;
+    input: Get<O['input'], any>;
+    object: Get<O['object'], any>;
+    path: string[];
+    query: Query;
+    schema: Schema<O>;
+    type: SubType<O>;
+    value: V;
+  }) => any;
+};
+
+type ResolveTypeBody<O extends TypeOptions, T> = {
+  input?: SubType<O>;
+  type?: T;
+  typeInput?: any;
+  resolve?:
+    | ((options: {
+        context: Get<O['context'], any>;
+        input: Get<O['input'], any>;
+        object: Get<O['object'], any>;
+        path: string[];
+        query: Query;
+        schema: Schema<O>;
+        type: SubType<O>;
+        value: Get<O['value'], any>;
+      }) => any)
+    | {}
+    | null;
+};
+
+type ScalarTypeNode<O extends TypeOptions> =
+  IsAny<O> extends true
+    ? never
+    : [ScalarKeys<O['types']>] extends [never]
+      ? never
+      : {
+          [K in ScalarKeys<O['types']>]: ResolveTypeBody<O, K> & {
+            type: K;
+          } & TypeValidate<O, ResolveScalarValue<O['types'], K>> &
+            TypeCommon<O>;
+        }[ScalarKeys<O['types']>];
+
+type HasScalarTypes<O extends TypeOptions> =
+  IsAny<O> extends true
+    ? false
+    : [ScalarKeys<O['types']>] extends [never]
+      ? false
+      : true;
+
+type TypeNameOf<O extends TypeOptions> = O['typeName'] extends string
+  ? O['typeName']
+  : never;
+
+type NonScalarTypeName<O extends TypeOptions> =
+  HasScalarTypes<O> extends true
+    ? Exclude<TypeNameOf<O>, ScalarKeys<O['types']>>
+    : TypeNameOf<O>;
+
+type TypeObject<O extends TypeOptions> =
+  | ScalarTypeNode<O>
   | ((
-      | { optional: SubType<O> }
-      | { nullable: SubType<O> }
-      | { arrayOf: SubType<O>; minLength?: number; maxLength?: number }
+      | { optional: SubType<O>; type?: never }
+      | { nullable: SubType<O>; type?: never }
+      | {
+          arrayOf: SubType<O>;
+          minLength?: number;
+          maxLength?: number;
+          type?: never;
+        }
       | {
           oneOf: { [K: string]: SubType<O> };
           resolveType: (value: Get<O['resolvedValue'], any>) => string;
+          type?: never;
         }
       | {
-          object: { [K: string]: SubType<O> } | SubType<O>[];
+          object: { [K: string]: SubType<O> } | readonly SubType<O>[];
           defaultType?: SubType<O>;
+          type?: never;
         }
       | {
           input?: SubType<O>;
-          type?: SubType<O>;
+          type?: NonScalarTypeName<O> | TypeObject<O> | readonly SubType<O>[];
           typeInput?: any;
           resolve?:
             | ((options: {
@@ -56,32 +146,12 @@ export type Type<O extends TypeOptions = {}> = Recursive<
             | {}
             | null;
         }
-    ) & {
-      cost?:
-        | number
-        | ((options: {
-            context: Get<O['context'], any>;
-            cost: number;
-            input: Get<O['input'], any>;
-            object: Get<O['object'], any>;
-            path: string[];
-            query: Query;
-            schema: Schema<O>;
-            type: SubType<O>;
-            value: Get<O['value'], any>;
-          }) => number);
-      defaultValue?: any;
-      validate?: (options: {
-        context: Get<O['context'], any>;
-        input: Get<O['input'], any>;
-        object: Get<O['object'], any>;
-        path: string[];
-        query: Query;
-        schema: Schema<O>;
-        type: SubType<O>;
-        value: Get<O['resolvedValue'], any>;
-      }) => any;
-    } & Get<O['extensions'], {}>)
+    ) &
+      TypeValidate<O> &
+      TypeCommon<O>);
+
+export type Type<O extends TypeOptions = {}> = Recursive<
+  TypeNameOf<O> | TypeObject<O>
 >;
 
 type SchemaBase<O extends TypeOptions> = O['typeName'] extends string
@@ -121,6 +191,7 @@ export {
 } from './create-client.ts';
 export {
   createDefineType,
+  type DefineStructuralType,
   defineType,
   type InferInput,
   type InferResolvedInput,

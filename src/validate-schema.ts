@@ -19,7 +19,7 @@ type ValidatableType = Recursive<
           resolveType: (value: any) => string;
         }
       | {
-          object: { [K: string]: ValidatableType } | ValidatableType[];
+          object: { [K: string]: ValidatableType } | readonly ValidatableType[];
           defaultType?: ValidatableType;
         }
       | {

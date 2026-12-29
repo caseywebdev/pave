@@ -14,7 +14,7 @@ type TypeObject = {
   maxLength?: number;
   minLength?: number;
   nullable?: Type;
-  object?: { [K: string]: Type } | Type[];
+  object?: { [K: string]: Type } | readonly Type[];
   oneOf?: { [K: string]: Type };
   optional?: Type;
   resolve?: ((options: any) => any) | {} | null;
@@ -35,7 +35,7 @@ export const validateValue = (options: {
 }): any => {
   let { context, object, path = [], value } = options;
   const { query, schema } = options;
-  let type: string | TypeObject | Type[] | undefined = options.type;
+  let type: string | TypeObject | readonly Type[] | undefined = options.type;
   let typeInput: any;
 
   const fail: (code: PaveErrorCode, extra?: { [K: string]: any }) => never = (
@@ -119,28 +119,30 @@ export const validateValue = (options: {
 
     if (isArray(type)) type = { object: type };
 
-    if (value === undefined && type.defaultValue !== undefined) {
-      value = type.defaultValue;
+    const typeObj = type as TypeObject;
+
+    if (value === undefined && typeObj.defaultValue !== undefined) {
+      value = typeObj.defaultValue;
     }
 
-    if (type.validate && type !== validateQueue?.[0]?.type) {
+    if (typeObj.validate && typeObj !== validateQueue?.[0]?.type) {
       (validateQueue ??= []).unshift({
         context,
         object,
         path,
         query,
-        type: type as TypeObject & { validate: (options: any) => any }
+        type: typeObj as TypeObject & { validate: (options: any) => any }
       });
     }
 
-    if (type.optional) {
-      type = type.optional;
+    if (typeObj.optional) {
+      type = typeObj.optional;
       isOptional = true;
       continue;
     }
 
-    if (type.nullable) {
-      type = type.nullable;
+    if (typeObj.nullable) {
+      type = typeObj.nullable;
       isNullable = true;
       continue;
     }
@@ -150,10 +152,10 @@ export const validateValue = (options: {
       continue;
     }
 
-    if (type.arrayOf) {
+    if (typeObj.arrayOf) {
       if (!isArray(value)) fail('expectedArray');
 
-      const { arrayOf, minLength, maxLength } = type;
+      const { arrayOf, minLength, maxLength } = typeObj;
       if (minLength != null && value.length < minLength) {
         fail('expectedArrayMinLength');
       }
@@ -177,22 +179,22 @@ export const validateValue = (options: {
       continue;
     }
 
-    if (type.oneOf) {
-      const name = type.resolveType!(value);
-      if (!type.oneOf[name]) fail('expectedOneOfType');
+    if (typeObj.oneOf) {
+      const name = typeObj.resolveType!(value);
+      if (!typeObj.oneOf[name]) fail('expectedOneOfType');
 
-      type = type.oneOf[name];
+      type = typeObj.oneOf[name];
       continue;
     }
 
-    if (type.object) {
+    if (typeObj.object) {
       if (!isObject(value)) fail('expectedObject');
 
-      const objectTypes = type.object as { [K: string]: Type };
+      const objectTypes = typeObj.object as { [K: string]: Type };
       let check: { [K: string]: any } = {};
-      for (const key in type.object) check[key] = undefined;
+      for (const key in typeObj.object) check[key] = undefined;
       check = { ...check, ...value };
-      const objectIsArray = isArray(type.object);
+      const objectIsArray = isArray(typeObj.object);
       const _value: any = objectIsArray ? [] : {};
       const _object = value;
       for (const key in check) {
@@ -202,7 +204,7 @@ export const validateValue = (options: {
           path: [...path, key],
           query,
           schema,
-          type: objectTypes[key] ?? type.defaultType,
+          type: objectTypes[key] ?? typeObj.defaultType,
           value: check[key]
         });
         if (objectIsArray) _value.push(value);
@@ -218,31 +220,31 @@ export const validateValue = (options: {
       path: [...path, '$'],
       query,
       schema,
-      type: type.input,
+      type: typeObj.input,
       value: typeInput
     });
 
-    if (validateQueue && type === validateQueue[0].type) {
+    if (validateQueue && typeObj === validateQueue[0].type) {
       validateQueue[0].input = input;
     }
 
-    if (type.resolve !== undefined) {
-      if (typeof type.resolve === 'function') {
-        value = type.resolve({
+    if (typeObj.resolve !== undefined) {
+      if (typeof typeObj.resolve === 'function') {
+        value = typeObj.resolve({
           context,
           input,
           object,
           path,
           query,
           schema,
-          type,
+          type: typeObj,
           value
         });
         if (value instanceof Context) ({ context, value } = value);
-      } else value = type.resolve;
+      } else value = typeObj.resolve;
     }
 
-    typeInput = type.typeInput;
-    type = type.type;
+    typeInput = typeObj.typeInput;
+    type = typeObj.type;
   }
 };

@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 
 import {
   createDefineType,
+  type DefineStructuralType,
   defineType,
   execute,
   type InferInput,
@@ -49,24 +50,30 @@ type AppOptions = {
     | 'string';
 };
 
-const defineAppType = <
-  const I extends ReadonlyType<AppOptions> | undefined = undefined
->(
-  definition: ResolveTypeDefinition<
-    AppScalars,
-    AppOptions,
-    I,
-    {
-      examples?: [I] extends [undefined]
-        ? never
-        : readonly Example<NoInfer<InferInput<I, AppScalars>>>[];
-    }
-  >
-): Type<AppOptions> => defineType(definition as any) as Type<AppOptions>;
+type DefineAppType = DefineStructuralType<AppScalars, AppOptions> & {
+  (
+    definition: ResolveTypeDefinition<
+      AppScalars,
+      AppOptions,
+      undefined,
+      { examples?: never }
+    >
+  ): Type<AppOptions>;
+  <const I extends ReadonlyType<AppOptions, AppScalars>>(
+    definition: ResolveTypeDefinition<
+      AppScalars,
+      AppOptions,
+      I,
+      { examples?: readonly Example<NoInfer<InferInput<I, AppScalars>>>[] }
+    >
+  ): Type<AppOptions>;
+};
+
+const defineAppType = defineType as unknown as DefineAppType;
 
 const defineSimpleType = createDefineType<
   { number: number; string: string },
-  { context: number }
+  { context: number; typeName: 'number' | 'string' }
 >();
 
 const consume = (..._values: unknown[]) => {};
@@ -418,8 +425,8 @@ export default {
           type: 'string'
         });
 
+        // @ts-expect-error examples disallowed when input is undefined
         defineAppType({
-          // @ts-expect-error examples disallowed when input is undefined
           examples: [{ description: 'Unexpected input', input: { a: 1 } }],
           type: 'string'
         });
@@ -447,5 +454,230 @@ export default {
       };
 
       assert.equal(typeof checkNegativeCases, 'function');
+    },
+
+  'scalar and nested structural validate infer value and propagate return types':
+    () => {
+      const scalarTypedDirect: Type<AppOptions & { types: AppScalars }> = {
+        type: 'integer',
+        validate: ({ value }) => {
+          const _checkNum: AssertTrue<IsExact<typeof value, number>> = true;
+          consume(_checkNum);
+          return value * 2;
+        }
+      };
+
+      const nestedValidated = defineAppType({
+        examples: [
+          {
+            description:
+              'Pre-validation input keeps raw scalar and object shape',
+            input: {
+              flag: 'yes',
+              option: { name: 'Size', options: ['S', 'M'] },
+              tags: ['a', 'b']
+            }
+          }
+        ],
+        input: {
+          object: {
+            flag: {
+              type: 'string',
+              validate: ({ value }) => {
+                const _checkStr: AssertTrue<IsExact<typeof value, string>> =
+                  true;
+                consume(_checkStr);
+                return value.length > 0;
+              }
+            },
+            note: defineAppType({
+              nullable: 'string',
+              validate: ({ value }) => {
+                const _checkNonNull: AssertTrue<IsExact<typeof value, string>> =
+                  true;
+                consume(_checkNonNull);
+                return value.trim();
+              }
+            }),
+            option: defineAppType({
+              object: {
+                name: 'string',
+                options: { arrayOf: 'string', minLength: 1, maxLength: 100 },
+                value: { optional: 'string' }
+              },
+              validate: ({ value: { name, options, value } }) => {
+                const _checkName: AssertTrue<IsExact<typeof name, string>> =
+                  true;
+                const _checkOptions: AssertTrue<
+                  IsExact<typeof options, string[]>
+                > = true;
+                const _checkValue: AssertTrue<
+                  IsExact<typeof value, string | undefined>
+                > = true;
+                consume(_checkName, _checkOptions, _checkValue);
+                return {
+                  count: options.length,
+                  name,
+                  normalized: value?.toLowerCase() ?? null
+                };
+              }
+            }),
+            tags: defineAppType({
+              arrayOf: 'string',
+              validate: ({ value }) => {
+                const _checkArr: AssertTrue<IsExact<typeof value, string[]>> =
+                  true;
+                consume(_checkArr);
+                return new Set(value);
+              }
+            })
+          }
+        },
+        resolve: ({ input }) => {
+          const _checkFlag: AssertTrue<IsExact<typeof input.flag, boolean>> =
+            true;
+          const _checkNote: AssertTrue<
+            IsExact<typeof input.note, string | null>
+          > = true;
+          const _checkOption: AssertTrue<
+            IsExact<
+              typeof input.option,
+              { count: number; name: string; normalized: string | null }
+            >
+          > = true;
+          const _checkTags: AssertTrue<
+            IsExact<typeof input.tags, Set<string>>
+          > = true;
+          consume(_checkFlag, _checkNote, _checkOption, _checkTags);
+          return input.option.name;
+        },
+        type: 'string'
+      });
+
+      const standaloneStructural: Type<AppOptions> = defineAppType({
+        object: { bounds: ['string', 'integer'], name: 'string' },
+        validate: ({ value }) => value
+      });
+
+      const nestedScalarInsideStructural = defineAppType({
+        input: defineAppType({
+          object: {
+            choice: defineAppType({
+              oneOf: {
+                a: { type: 'constant', typeInput: 'a' },
+                b: { type: 'constant', typeInput: 'b' }
+              },
+              resolveType: (value: string) => value,
+              validate: ({ value }) => {
+                const _checkOneOf: AssertTrue<
+                  IsExact<typeof value, 'a' | 'b'>
+                > = true;
+                consume(_checkOneOf);
+                return value === 'a' ? (1 as const) : (2 as const);
+              }
+            }),
+            label: defineAppType({
+              optional: 'string',
+              validate: ({ value }) => {
+                const _checkOpt: AssertTrue<IsExact<typeof value, string>> =
+                  true;
+                consume(_checkOpt);
+                return value.length;
+              }
+            }),
+            url: {
+              type: 'string',
+              validate: ({ value }) => {
+                const _checkUrl: AssertTrue<IsExact<typeof value, string>> =
+                  true;
+                consume(_checkUrl);
+                return value.startsWith('https://');
+              }
+            }
+          },
+          validate: ({ value }) => {
+            const _checkChoice: AssertTrue<
+              IsExact<typeof value.choice, 1 | 2>
+            > = true;
+            const _checkLabel: AssertTrue<
+              IsExact<typeof value.label, number | undefined>
+            > = true;
+            const _checkSecure: AssertTrue<IsExact<typeof value.url, boolean>> =
+              true;
+            consume(_checkChoice, _checkLabel, _checkSecure);
+            return `${value.choice}:${value.label ?? 0}:${value.url}`;
+          }
+        }),
+        resolve: ({ input }) => {
+          const _checkFinal: AssertTrue<IsExact<typeof input, string>> = true;
+          consume(_checkFinal);
+          return input;
+        },
+        type: 'string'
+      });
+
+      const simpleValidated = defineSimpleType({
+        input: {
+          object: {
+            count: {
+              type: 'number',
+              validate: ({ value }) => {
+                const _checkCount: AssertTrue<IsExact<typeof value, number>> =
+                  true;
+                consume(_checkCount);
+                return value > 0;
+              }
+            },
+            pair: defineSimpleType({
+              object: { a: 'string', b: 'number' },
+              validate: ({ value }) => `${value.a}:${value.b}`
+            })
+          }
+        },
+        resolve: ({ input }) => {
+          const _checkSimple: AssertTrue<
+            IsExact<typeof input, { count: boolean; pair: string }>
+          > = true;
+          consume(_checkSimple);
+          return input.pair;
+        },
+        type: 'string'
+      });
+
+      const checkNegativeValidate = () => {
+        defineAppType({
+          input: {
+            object: {
+              url: {
+                type: 'string',
+                validate: ({ value }) => {
+                  // @ts-expect-error scalar validate value is string, not number
+                  const bad: number = value;
+                  return bad;
+                }
+              },
+              option: defineAppType({
+                object: { name: 'string' },
+                validate: ({ value }) => {
+                  // @ts-expect-error nested object validate value.name is string, not number
+                  const bad: number = value.name;
+                  return bad;
+                }
+              })
+            }
+          },
+          type: 'string'
+        });
+      };
+
+      consume(
+        scalarTypedDirect,
+        nestedValidated,
+        standaloneStructural,
+        nestedScalarInsideStructural,
+        simpleValidated,
+        checkNegativeValidate
+      );
+      assert.equal(typeof checkNegativeValidate, 'function');
     }
 };
