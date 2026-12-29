@@ -55,6 +55,42 @@ API that makes managing app state much easier.
 npm install pave
 ```
 
+## TypeScript Declarations
+
+Use `generateDeclaration({ schema })` to generate a `.d.ts` file exporting `GeneratedSchema` and `GeneratedQuery` from a Pave schema.
+
+Scalar types can declare their TypeScript type via `tsType` — as a string, an `[type, source]` import tuple, or a function receiving `{ input }` (from `typeInput`):
+
+```ts
+import { generateDeclaration } from 'pave';
+
+const schema = {
+  constant: {
+    input: { nullable: {} },
+    resolve: ({ input }) => input,
+    tsType: ({ input }) => JSON.stringify(input)
+  },
+  expression: {
+    resolve: ({ value }) => value,
+    tsType: ['Expression', '#shared/types/index.js']
+  },
+  string: {
+    resolve: ({ value }) => String(value),
+    tsType: 'string'
+  },
+  root: {
+    object: {
+      name: 'string',
+      version: { type: 'constant', typeInput: '1.0' }
+    }
+  }
+};
+
+const dts = generateDeclaration({ schema });
+```
+
+Subtypes inherit `tsType` through `type` references, and unannotated leaf nodes default to `unknown`. The output is emitted one declaration per line so you can format it with `oxfmt` or Prettier.
+
 [Falcor]: https://github.com/netflix/falcor
 [GraphQL]: https://github.com/facebook/graphql
 [Om (next)]: https://github.com/omcljs/om

@@ -67,6 +67,12 @@ export type Type<O extends TypeOptions = {}> = Recursive<
             value: Get<O['value'], any>;
           }) => number);
       defaultValue?: any;
+      tsType?:
+        | string
+        | readonly [string, string]
+        | ((options: {
+            input?: Get<O['input'], any>;
+          }) => string | readonly [string, string] | undefined);
       validate?: (options: {
         context: Get<O['context'], any>;
         input: Get<O['input'], any>;
@@ -91,6 +97,7 @@ export type Query =
 export { Context } from './context.ts';
 export { createClient } from './create-client.ts';
 export { execute } from './execute.ts';
+export { generateDeclaration } from './generate-declaration.ts';
 export { getQueryCost } from './get-query-cost.ts';
 export { injectType } from './inject-type.ts';
 export { levenshtein } from './levenshtein.ts';

@@ -33,6 +33,14 @@ export const validateSchema = <S extends Schema<any> = AnySchema>({
     }
   };
 
+  const str: Type = {
+    resolve: ({ value }) => {
+      if (typeof value === 'string') return value;
+
+      throw new Error(`Expected ${JSON.stringify(value)} to be a string`);
+    }
+  };
+
   const seenValues = new Set();
   const type: Type = {};
   const typeObject: Type = { object: {}, defaultType: type };
@@ -45,6 +53,13 @@ export const validateSchema = <S extends Schema<any> = AnySchema>({
       }
     },
     defaultValue: { optional: { nullable: {} } },
+    tsType: {
+      optional: {
+        oneOf: { fn, str, tuple: [str, str] },
+        resolveType: (value: unknown) =>
+          typeof value === 'function' ? 'fn' : isArray(value) ? 'tuple' : 'str'
+      }
+    },
     validate: { optional: fn }
   };
   Object.assign(type, {
