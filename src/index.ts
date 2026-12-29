@@ -1,3 +1,5 @@
+import type { CheckedQuery, IsAny, QueryResult, WithAliases } from './query.ts';
+
 export type Recursive<T> = T | RecursiveArray<T>;
 
 export type RecursiveArray<T> = Recursive<T>[];
@@ -9,19 +11,27 @@ export type TypeOptions = {
   extensions?: {};
   input?: any;
   object?: any;
+  query?: { [K: string]: any };
   resolvedValue?: {};
+  schema?: { [K: string]: any };
   typeName?: string;
   value?: any;
 };
 
+type TypeNameOf<O extends TypeOptions> = O['typeName'] extends string
+  ? O['typeName']
+  : O['schema'] extends { [K: string]: any }
+    ? keyof O['schema'] & string
+    : never;
+
 export type SubType<O extends TypeOptions> = Type<{
   context: O['context'];
   extensions: O['extensions'];
-  typeName: O['typeName'];
+  typeName: TypeNameOf<O>;
 }>;
 
 export type Type<O extends TypeOptions = {}> = Recursive<
-  | (O['typeName'] extends string ? O['typeName'] : never)
+  | TypeNameOf<O>
   | ((
       | { optional: SubType<O> }
       | { nullable: SubType<O> }
@@ -86,13 +96,29 @@ export type Type<O extends TypeOptions = {}> = Recursive<
     } & Get<O['extensions'], {}>)
 >;
 
-export type Schema<O extends TypeOptions = {}> = O['typeName'] extends string
-  ? { [K in O['typeName']]: SubType<O> }
-  : { [K in keyof any]: never };
+type SchemaBase<O extends TypeOptions> = [TypeNameOf<O>] extends [never]
+  ? { [K in keyof any]: never }
+  : TypeNameOf<O> extends string
+    ? { [K in TypeNameOf<O>]: SubType<O> }
+    : { [K in keyof any]: never };
+
+export type Schema<O extends TypeOptions = {}> =
+  IsAny<O> extends true
+    ? SchemaBase<O>
+    : O extends {
+          query: infer Q extends { [K: string]: any };
+          schema: infer M extends { [K: string]: any };
+        }
+      ? IsAny<Q | M> extends true
+        ? SchemaBase<O>
+        : SchemaBase<O> & { readonly __types?: { query: Q; schema: M } }
+      : SchemaBase<O>;
 
 export type Query =
   | { _?: string; $?: any; _type?: { [K in keyof any]: never } }
   | { [K: string]: Query };
+
+export type { CheckedQuery, QueryResult, WithAliases };
 
 export { Context } from './context.ts';
 export { createClient } from './create-client.ts';

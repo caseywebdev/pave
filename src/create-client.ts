@@ -4,6 +4,7 @@ import { injectType } from './inject-type.ts';
 import { mergeCaches } from './merge-caches.ts';
 import { mergeRefs } from './merge-refs.ts';
 import { normalize } from './normalize.ts';
+import type { CheckedQuery, QueryResult, WithAliases } from './query.ts';
 
 const { Set } = globalThis;
 
@@ -14,7 +15,15 @@ const noopTransform = ({ query }: { query: Query }) => query;
 type Watcher = { data?: any; onChange: (data: any) => void; query?: Query };
 
 export const createClient = <
-  Execute extends (options: { query: Query; [K: string]: any }) => Promise<any>
+  O extends { query?: { [K: string]: any }; schema?: { [K: string]: any } } =
+    {},
+  Execute extends (options: {
+    query: Query;
+    [K: string]: any;
+  }) => Promise<any> = (options: {
+    query: Query;
+    [K: string]: any;
+  }) => Promise<any>
 >({
   cache,
   execute,
@@ -26,6 +35,13 @@ export const createClient = <
   getKey?: (value: { [K: string]: any }) => string | null;
   transformQuery?: ((options: { key?: string; query: Query }) => Query) | null;
 }) => {
+  type RootQuery = O extends { query: infer Q } ? Q : any;
+  type RootResult<T> = QueryResult<
+    O extends { schema: infer S } ? S : any,
+    T,
+    true
+  >;
+
   const transform =
     transformQuery === undefined
       ? defaultTransform
@@ -38,11 +54,22 @@ export const createClient = <
   const client = {
     cache: cache ?? {},
 
-    cacheExecute: ({ key, query }: { key?: string; query: Query }) =>
+    cacheExecute: <
+      const Q extends (K extends string
+        ? Query
+        : WithAliases<RootQuery> | Query),
+      K extends string | undefined = undefined
+    >({
+      key,
+      query
+    }: {
+      key?: K;
+      query: K extends string ? Query : Q & NoInfer<CheckedQuery<RootQuery, Q>>;
+    }): (K extends string ? any : RootResult<Q>) | undefined =>
       cacheExecute({
         cache: client.cache,
         key,
-        query: transform({ key, query })
+        query: transform({ key, query: query as Query })
       }),
 
     cacheUpdate: ({ data }: { data: any }) => {
@@ -65,10 +92,15 @@ export const createClient = <
       return client;
     },
 
-    execute: async ({ query, ...rest }: Parameters<Execute>[0]) => {
-      query = transform({ query });
-      const data = await execute({ query, ...rest });
-      client.update({ data, query });
+    execute: async <const Q extends WithAliases<RootQuery> | Query>({
+      query,
+      ...rest
+    }: Omit<Parameters<Execute>[0], 'query'> & {
+      query: Q & NoInfer<CheckedQuery<RootQuery, Q>>;
+    }): Promise<RootResult<Q>> => {
+      const transformed = transform({ query: query as Query });
+      const data = await execute({ query: transformed, ...rest });
+      client.update({ data, query: transformed });
       return data;
     },
 
@@ -78,14 +110,33 @@ export const createClient = <
       return client.cacheUpdate({ data });
     },
 
-    watch: ({ data, onChange, query }: Watcher) => {
+    watch: <
+      const Q extends WithAliases<RootQuery> | Query | undefined = undefined
+    >({
+      data,
+      onChange,
+      query
+    }: {
+      data?: [Q] extends [undefined] ? any : RootResult<Q>;
+      onChange: (
+        data: [Q] extends [undefined] ? any : RootResult<Q> | undefined
+      ) => void;
+      query?: Q & NoInfer<CheckedQuery<RootQuery, Q>>;
+    }): {
+      data?: [Q] extends [undefined] ? undefined : RootResult<Q>;
+      unwatch: () => boolean;
+    } => {
       const watcher: Watcher = { onChange };
       watchers.add(watcher);
       const unwatch = () => watchers.delete(watcher);
       if (!query) return { unwatch };
 
-      watcher.query = query = transform({ query });
-      watcher.data = data = mergeRefs(client.cacheExecute({ query }), data);
+      const transformed = transform({ query: query as Query });
+      watcher.query = transformed;
+      watcher.data = data = mergeRefs(
+        client.cacheExecute({ query: transformed }),
+        data
+      );
       return { data, unwatch };
     }
   };
