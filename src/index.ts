@@ -89,7 +89,7 @@ export type Query =
   | { [K: string]: Query };
 
 export { Context } from './context.ts';
-export { type Client, createClient, type Watcher } from './create-client.ts';
+export { createClient } from './create-client.ts';
 export { execute } from './execute.ts';
 export { getQueryCost } from './get-query-cost.ts';
 export { injectType } from './inject-type.ts';

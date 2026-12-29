@@ -11,26 +11,7 @@ const defaultTransform = ({ query }: { query: Query }) => injectType(query);
 
 const noopTransform = ({ query }: { query: Query }) => query;
 
-export type Watcher = {
-  data?: any;
-  onChange: (data: any) => void;
-  query?: Query;
-};
-
-export type Client<
-  Execute extends (options: { query: Query; [K: string]: any }) => Promise<any>
-> = {
-  cache: { [K: string]: any };
-  cacheExecute: (options: { key?: string; query: Query }) => any;
-  cacheUpdate: (options: { data: any }) => Client<Execute>;
-  execute: (options: Parameters<Execute>[0]) => Promise<any>;
-  update: (options: { data: any; query: Query }) => Client<Execute>;
-  watch: (
-    options: Watcher
-  ) =>
-    | { unwatch: () => boolean; data?: undefined }
-    | { data: any; unwatch: () => boolean };
-};
+type Watcher = { data?: any; onChange: (data: any) => void; query?: Query };
 
 export const createClient = <
   Execute extends (options: { query: Query; [K: string]: any }) => Promise<any>
@@ -44,7 +25,7 @@ export const createClient = <
   execute: Execute;
   getKey?: (value: { [K: string]: any }) => string | null;
   transformQuery?: ((options: { key?: string; query: Query }) => Query) | null;
-}): Client<Execute> => {
+}) => {
   const transform =
     transformQuery === undefined
       ? defaultTransform
@@ -54,17 +35,17 @@ export const createClient = <
   const watchers = new Set<Watcher>();
   let currentUpdate: { [K in keyof any]: never } | undefined;
 
-  const client: Client<Execute> = {
+  const client = {
     cache: cache ?? {},
 
-    cacheExecute: ({ key, query }) =>
+    cacheExecute: ({ key, query }: { key?: string; query: Query }) =>
       cacheExecute({
         cache: client.cache,
         key,
         query: transform({ key, query })
       }),
 
-    cacheUpdate: ({ data }) => {
+    cacheUpdate: ({ data }: { data: any }) => {
       const prev = client.cache;
       client.cache = mergeCaches(prev, data);
       if (client.cache === prev) return client;
@@ -84,20 +65,20 @@ export const createClient = <
       return client;
     },
 
-    execute: async ({ query, ...rest }) => {
+    execute: async ({ query, ...rest }: Parameters<Execute>[0]) => {
       query = transform({ query });
       const data = await execute({ query, ...rest });
       client.update({ data, query });
       return data;
     },
 
-    update: ({ data, query }) => {
+    update: ({ data, query }: { data: any; query: Query }) => {
       query = transform({ query });
       data = normalize({ data, getKey, query });
       return client.cacheUpdate({ data });
     },
 
-    watch: ({ data, onChange, query }) => {
+    watch: ({ data, onChange, query }: Watcher) => {
       const watcher: Watcher = { onChange };
       watchers.add(watcher);
       const unwatch = () => watchers.delete(watcher);
