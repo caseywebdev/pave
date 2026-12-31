@@ -1,6 +1,13 @@
 import { Context } from './context.ts';
 import type { Query, Schema, Type } from './index.ts';
 import { isObject } from './is-object.ts';
+import type {
+  CheckedQuery,
+  QueryResult,
+  SchemaEntry,
+  TypesOf,
+  WithAliases
+} from './query.ts';
 import { type PaveErrorCode, throwPaveError } from './throw-pave-error.ts';
 import { validateValue } from './validate-value.ts';
 
@@ -27,18 +34,23 @@ type TypeObject = {
   validate?: (options: any) => any;
 };
 
-export const execute = async (options: {
+export const execute = async <
+  S extends Schema<any>,
+  const T extends Type<any>,
+  const Q extends WithAliases<SchemaEntry<TypesOf<S>['query'], T>>
+>(options: {
   context?: any;
   object?: any;
   path?: string[];
-  query: Query;
-  schema: Schema<any>;
-  type: Type<any>;
+  query: Q & NoInfer<CheckedQuery<SchemaEntry<TypesOf<S>['query'], T>, Q>>;
+  schema: S;
+  type: T;
   value?: any;
-}): Promise<any> => {
-  let { context, object, path = [], query, value } = options;
+}): Promise<QueryResult<SchemaEntry<TypesOf<S>['schema'], T>, Q>> => {
+  let { context, object, path = [], value } = options;
+  let query: Query = options.query as Query;
   const { schema } = options;
-  let type: string | TypeObject | Type[] | undefined = options.type;
+  let type: string | TypeObject | Type[] | undefined = options.type as any;
   let typeInput: any;
 
   const fail: (code: PaveErrorCode, extra?: { [K: string]: any }) => never = (
@@ -105,9 +117,9 @@ export const execute = async (options: {
 
       if (value != null) return value;
 
-      if (isOptional && value === undefined) return undefined;
+      if (isOptional && value === undefined) return undefined as any;
 
-      if (isNullable) return null;
+      if (isNullable) return null as any;
 
       fail('expectedNonNull');
     }
@@ -176,7 +188,7 @@ export const execute = async (options: {
               context,
               object,
               path: [...path, i as any],
-              query,
+              query: query as any,
               schema,
               type: arrayOf,
               value
@@ -225,7 +237,7 @@ export const execute = async (options: {
                 context,
                 object: value,
                 path: [...path, alias],
-                query: _query,
+                query: _query as any,
                 schema,
                 type: objectTypes[field] ?? defaultType,
                 value: value[field]

@@ -1,5 +1,12 @@
 import type { Query, Schema, Type } from './index.ts';
 import { isObject } from './is-object.ts';
+import type {
+  CheckedQuery,
+  IsAny,
+  SchemaEntry,
+  TypesOf,
+  WithAliases
+} from './query.ts';
 import { type PaveErrorCode, throwPaveError } from './throw-pave-error.ts';
 import { validateValue } from './validate-value.ts';
 
@@ -7,13 +14,17 @@ const { isArray } = Array;
 
 const skipInput = {};
 
-export const validateQuery = (options: {
+export const validateQuery = <
+  S extends Schema<any>,
+  const T extends Type<any>,
+  const Q extends WithAliases<SchemaEntry<TypesOf<S>['query'], T>>
+>(options: {
   context?: any;
   path?: string[];
-  query: Query;
-  schema: Schema<any>;
-  type: Type<any>;
-}): Query => {
+  query: Q & NoInfer<CheckedQuery<SchemaEntry<TypesOf<S>['query'], T>, Q>>;
+  schema: S;
+  type: T;
+}): IsAny<TypesOf<S>> extends true ? Query : Q => {
   const { context, path = [], schema } = options;
   let query: any = options.query;
   let type: any = options.type;
@@ -35,7 +46,7 @@ export const validateQuery = (options: {
         }
       }
 
-      return {};
+      return {} as any;
     }
 
     if (!isObject(type)) {
@@ -124,10 +135,10 @@ export const validateQuery = (options: {
     }
 
     const { _, $, ...restQuery } = queryRecord;
-    const validatedQuery = validateQuery({
+    const validatedQuery: any = validateQuery({
       context,
       path,
-      query: { $: skipInput, ...restQuery },
+      query: { $: skipInput, ...restQuery } as any,
       schema,
       type: typeObj.type
     });
